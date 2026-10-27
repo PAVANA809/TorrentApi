@@ -477,6 +477,12 @@
             display: flex;
             flex-direction: column;
             gap: 8px;
+            max-height: 480px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-right: 6px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(0, 212, 255, 0.3) rgba(255, 255, 255, 0.02);
         }
         .file-row {
             display: flex;
@@ -564,6 +570,442 @@
             background: rgba(139, 92, 246, 0.15);
             color: var(--accent-purple);
             border-color: var(--accent-purple);
+        }
+        .icon-btn.clear-btn:hover {
+            background: rgba(239, 68, 68, 0.18);
+            color: #f87171;
+            border-color: rgba(239, 68, 68, 0.35);
+        }
+        .icon-btn.watched-btn {
+            color: rgba(255, 255, 255, 0.35);
+        }
+        .icon-btn.watched-btn:hover {
+            color: #a78bfa;
+            border-color: rgba(167, 139, 250, 0.3);
+            background: rgba(167, 139, 250, 0.1);
+        }
+        .icon-btn.watched-btn.is-watched {
+            color: #c4b5fd;
+            border-color: rgba(167, 139, 250, 0.4);
+            background: rgba(167, 139, 250, 0.18);
+            box-shadow: 0 0 8px rgba(167, 139, 250, 0.2);
+        }
+        .file-status-tag.watched {
+            background: rgba(167, 139, 250, 0.12);
+            color: #c4b5fd;
+            border: 1px solid rgba(167, 139, 250, 0.25);
+        }
+
+        /* ===== FOLDER STRUCTURE & ADVANCED FILE MANAGEMENT ===== */
+        .files-summary-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+        .files-summary-badge .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-cyan);
+            box-shadow: 0 0 8px var(--accent-cyan);
+            animation: pulse-glow 2s infinite;
+        }
+        @keyframes pulse-glow {
+            0% { transform: scale(0.95); opacity: 0.7; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.7; }
+        }
+
+        .file-explorer-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 16px;
+            padding: 12px 16px;
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .toolbar-left, .toolbar-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .view-mode-tabs {
+            display: flex;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            padding: 3px;
+            gap: 2px;
+        }
+        .view-mode-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .view-mode-btn:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.06);
+        }
+        .view-mode-btn.active {
+            background: var(--accent-cyan);
+            color: #080b11;
+            font-weight: 600;
+        }
+        .icon-btn-text {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            font-family: inherit;
+        }
+        .icon-btn-text:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+        .search-files-box {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .search-files-box input {
+            background: rgba(10, 15, 30, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 8px;
+            padding: 6px 30px 6px 32px;
+            color: #fff;
+            font-size: 0.8rem;
+            outline: none;
+            width: 200px;
+            transition: var(--transition-smooth);
+            font-family: inherit;
+        }
+        .search-files-box input:focus {
+            width: 250px;
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.2);
+        }
+        .search-files-box .search-icon {
+            position: absolute;
+            left: 10px;
+            font-size: 0.8rem;
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        .search-files-box .clear-search-btn {
+            position: absolute;
+            right: 8px;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 0.75rem;
+        }
+        .file-sort-select {
+            background: rgba(10, 15, 30, 0.9);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 0.8rem;
+            outline: none;
+            cursor: pointer;
+            font-family: inherit;
+            transition: var(--transition-smooth);
+        }
+        .file-sort-select:hover {
+            border-color: var(--accent-cyan);
+        }
+
+        /* Scrollable File Viewport Containers */
+        #folderTreeViewContainer,
+        #flatFilesContainer {
+            max-height: 520px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-right: 6px;
+            padding-bottom: 6px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(0, 212, 255, 0.35) rgba(255, 255, 255, 0.02);
+        }
+
+        #folderTreeViewContainer::-webkit-scrollbar,
+        #flatFilesContainer::-webkit-scrollbar,
+        .folder-content::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        #folderTreeViewContainer::-webkit-scrollbar-track,
+        #flatFilesContainer::-webkit-scrollbar-track,
+        .folder-content::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 4px;
+        }
+
+        #folderTreeViewContainer::-webkit-scrollbar-thumb,
+        #flatFilesContainer::-webkit-scrollbar-thumb,
+        .folder-content::-webkit-scrollbar-thumb {
+            background: rgba(0, 212, 255, 0.3);
+            border-radius: 4px;
+            transition: background 0.2s ease;
+        }
+
+        #folderTreeViewContainer::-webkit-scrollbar-thumb:hover,
+        #flatFilesContainer::-webkit-scrollbar-thumb:hover,
+        .folder-content::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-cyan);
+        }
+
+        /* Folder Tree Styling */
+        .folder-tree-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .folder-card {
+            background: rgba(255, 255, 255, 0.015);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            overflow: hidden;
+            transition: var(--transition-smooth);
+        }
+        .folder-card:hover {
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+        .folder-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: rgba(255, 255, 255, 0.025);
+            cursor: pointer;
+            user-select: none;
+            transition: var(--transition-smooth);
+        }
+        .folder-header:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .folder-header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            flex: 1;
+        }
+        .folder-chevron {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            transition: transform 0.25s ease;
+            width: 14px;
+            text-align: center;
+        }
+        .folder-card.open > .folder-header .folder-chevron {
+            transform: rotate(90deg);
+        }
+        .folder-icon {
+            font-size: 1.25rem;
+            color: #fbbf24;
+        }
+        .folder-name {
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .folder-badges {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+            margin-left: 8px;
+        }
+        .folder-badge {
+            font-size: 0.72rem;
+            padding: 2px 8px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-secondary);
+        }
+        .folder-badge.accent {
+            background: rgba(0, 212, 255, 0.1);
+            border-color: rgba(0, 212, 255, 0.2);
+            color: var(--accent-cyan);
+        }
+        .folder-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+            margin-left: 12px;
+        }
+        .folder-action-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .folder-action-btn:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.12);
+        }
+        .folder-action-btn.download-btn:hover {
+            background: rgba(16, 185, 129, 0.15);
+            border-color: rgba(16, 185, 129, 0.3);
+            color: var(--accent-green);
+        }
+        .folder-action-btn.download-btn.active {
+            background: rgba(16, 185, 129, 0.2);
+            border-color: rgba(16, 185, 129, 0.5);
+            color: var(--accent-green);
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
+            font-weight: 600;
+        }
+        .folder-action-btn.pause-btn:hover {
+            background: rgba(239, 68, 68, 0.15);
+            border-color: rgba(239, 68, 68, 0.3);
+            color: #f87171;
+        }
+        .folder-action-btn.pause-btn.active {
+            background: rgba(239, 68, 68, 0.18);
+            border-color: rgba(239, 68, 68, 0.4);
+            color: #fca5a5;
+            font-weight: 600;
+        }
+        .folder-badge.status-tag {
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            font-weight: 500;
+            border-radius: 8px;
+        }
+        .folder-badge.status-tag.paused {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-secondary);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+        .folder-badge.status-tag.downloading {
+            background: rgba(0, 212, 255, 0.12);
+            color: var(--accent-cyan);
+            border-color: rgba(0, 212, 255, 0.25);
+        }
+        .folder-badge.status-tag.complete {
+            background: rgba(16, 185, 129, 0.12);
+            color: var(--accent-green);
+            border-color: rgba(16, 185, 129, 0.25);
+        }
+        .folder-content {
+            display: none;
+            padding: 10px 14px 14px 20px;
+            border-left: 2px solid rgba(0, 212, 255, 0.2);
+            margin-left: 18px;
+            margin-bottom: 8px;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 380px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-right: 6px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(0, 212, 255, 0.3) rgba(255, 255, 255, 0.02);
+        }
+        .folder-card.open > .folder-content {
+            display: flex;
+        }
+
+        /* File row status indicators */
+        .file-meta-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 3px;
+            flex-wrap: wrap;
+        }
+        .file-status-tag {
+            font-size: 0.7rem;
+            padding: 2px 7px;
+            border-radius: 8px;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .file-status-tag.downloading {
+            background: rgba(0, 212, 255, 0.12);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(0, 212, 255, 0.25);
+        }
+        .file-status-tag.paused {
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-secondary);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .file-status-tag.complete {
+            background: rgba(16, 185, 129, 0.12);
+            color: var(--accent-green);
+            border: 1px solid rgba(16, 185, 129, 0.25);
+        }
+        .file-progress-mini {
+            width: 80px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 2px;
+            overflow: hidden;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .file-progress-mini-fill {
+            height: 100%;
+            background: var(--accent-cyan);
+            border-radius: 2px;
+            transition: width 0.4s ease;
+        }
+        .icon-btn.active-dl {
+            background: rgba(0, 212, 255, 0.15);
+            color: var(--accent-cyan);
+            border-color: var(--accent-cyan);
+        }
+        .file-path-badge {
+            font-size: 0.7rem;
+            color: rgba(255, 255, 255, 0.4);
+            font-family: monospace;
+            background: rgba(0,0,0,0.25);
+            padding: 1px 6px;
+            border-radius: 4px;
         }
 
         /* ===== NETFLIX-STYLE SUBTITLE PANEL ===== */
@@ -1651,40 +2093,75 @@
                             </div>
                         </div>
 
-                        <div style="display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap;">
-                            <button class="danger action-btn" onclick="removeTorrent()">🗑️ Stop & Remove</button>
-                            <button class="secondary action-btn" id="pauseBtn" onclick="togglePauseTorrent()">⏸️ Stop</button>
-                            <button class="secondary action-btn" onclick="copyStreamMagnet()">📋 Copy Magnet Link</button>
+                        <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; align-items: center;">
+                            <button class="danger action-btn" onclick="removeTorrent()" title="Remove torrent from server">🗑️ Stop & Remove</button>
+                            <button class="secondary action-btn" id="pauseBtn" onclick="togglePauseTorrent()" title="Pause network connections">⏸️ Stop</button>
+                            <button class="action-btn" id="pauseAllBtn" onclick="pauseAllDownloads()" style="background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3);" title="Pause downloading all files">⏸️ Pause All Downloads</button>
+                            <button class="action-btn primary" id="resumeAllBtn" onclick="resumeAllDownloads()" title="Start downloading all files in torrent">▶️ Resume / Download All</button>
+                            <button class="secondary action-btn" onclick="copyStreamMagnet()">📋 Copy Magnet</button>
+                            <div id="torrentFilesSummaryBadge" class="files-summary-badge" style="display: none;">
+                                <span class="pulse-dot"></span>
+                                <span id="filesSummaryText">0 / 0 downloading</span>
+                            </div>
                         </div>
 
-                        <!-- File Sorting Options -->
-                        <div id="file-sort-container" style="display: none; align-items: center; justify-content: space-between; margin-bottom: 20px; padding: 12px 16px; background: rgba(0, 0, 0, 0.2); border-radius: 10px; border: 1px solid rgba(255,255,255,0.03);">
-                            <span style="font-size: 0.85rem; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; font-weight: 500;">📂 Sort Files By:</span>
-                            <select id="fileSortSelect" onchange="sortFiles()" style="background: rgba(10, 15, 30, 0.9); color: #fff; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 6px; padding: 6px 12px; font-size: 0.8rem; outline: none; cursor: pointer; font-family: inherit; transition: var(--transition-smooth);">
-                                <option value="default">Default Order</option>
-                                <option value="name-asc">Name (A-Z)</option>
-                                <option value="name-desc">Name (Z-A)</option>
-                                <option value="size-desc">Size (Large ➔ Small)</option>
-                                <option value="size-asc">Size (Small ➔ Large)</option>
-                            </select>
+                        <!-- File Explorer Toolbar -->
+                        <div id="file-explorer-toolbar" class="file-explorer-toolbar" style="display: none;">
+                            <div class="toolbar-left">
+                                <div class="view-mode-tabs">
+                                    <button class="view-mode-btn active" id="viewModeFolderBtn" onclick="switchViewMode('folder')" title="Hierarchical Folder Tree View">
+                                        📁 Folder Tree
+                                    </button>
+                                    <button class="view-mode-btn" id="viewModeFlatBtn" onclick="switchViewMode('flat')" title="Flat Categorized List">
+                                        📋 Flat List
+                                    </button>
+                                </div>
+                                <div class="folder-expand-controls" id="folderExpandControls" style="display: flex; gap: 6px;">
+                                    <button class="icon-btn-text" onclick="expandAllFolders()" title="Expand all folders">📂 Expand All</button>
+                                    <button class="icon-btn-text" onclick="collapseAllFolders()" title="Collapse all folders">📁 Collapse All</button>
+                                    <button class="icon-btn-text" onclick="clearAllWatchedFiles()" title="Clear downloaded content of all watched episodes in this torrent to free disk space">🧹 Clear Watched</button>
+                                </div>
+                            </div>
+                            <div class="toolbar-right">
+                                <div class="search-files-box">
+                                    <span class="search-icon">🔍</span>
+                                    <input type="text" id="fileSearchInput" placeholder="Filter episodes or folders..." oninput="onFileSearchInput(this.value)">
+                                    <button class="clear-search-btn" id="clearFileSearchBtn" onclick="clearFileSearch()" style="display:none;">✕</button>
+                                </div>
+                                <select id="fileSortSelect" onchange="sortFiles()" class="file-sort-select">
+                                    <option value="default">Default Order</option>
+                                    <option value="name-asc">Name (A-Z)</option>
+                                    <option value="name-desc">Name (Z-A)</option>
+                                    <option value="size-desc">Size (Large ➔ Small)</option>
+                                    <option value="size-asc">Size (Small ➔ Large)</option>
+                                </select>
+                            </div>
                         </div>
 
-                        <!-- Video Files -->
-                        <div class="file-section" id="videoFilesSection" style="display: none;">
-                            <div class="section-header">🎬 Playable Videos</div>
-                            <div class="file-list" id="videoFilesList"></div>
+                        <!-- Folder Tree View Container (Default) -->
+                        <div id="folderTreeViewContainer" style="display: none; margin-bottom: 20px;">
+                            <div id="folderTreeList" class="folder-tree-list"></div>
                         </div>
 
-                        <!-- Image Files -->
-                        <div class="file-section" id="imageFilesSection" style="display: none;">
-                            <div class="section-header">🖼️ Images</div>
-                            <div class="file-list" id="imageFilesList"></div>
-                        </div>
+                        <!-- Flat Files Container -->
+                        <div id="flatFilesContainer" style="display: none; margin-bottom: 20px;">
+                            <!-- Video Files -->
+                            <div class="file-section" id="videoFilesSection" style="display: none;">
+                                <div class="section-header">🎬 Playable Videos</div>
+                                <div class="file-list" id="videoFilesList"></div>
+                            </div>
 
-                        <!-- Other Files -->
-                        <div class="file-section" id="otherFilesSection" style="display: none;">
-                            <div class="section-header">📁 Other Files</div>
-                            <div class="file-list" id="otherFilesList"></div>
+                            <!-- Image Files -->
+                            <div class="file-section" id="imageFilesSection" style="display: none;">
+                                <div class="section-header">🖼️ Images</div>
+                                <div class="file-list" id="imageFilesList"></div>
+                            </div>
+
+                            <!-- Other Files -->
+                            <div class="file-section" id="otherFilesSection" style="display: none;">
+                                <div class="section-header">📁 Other Files</div>
+                                <div class="file-list" id="otherFilesList"></div>
+                            </div>
                         </div>
                     </div>
 
@@ -1828,6 +2305,10 @@
         let searchResults = []; // Store search results globally for sorting
         let isTorrentPaused = false; // Store pause state of current selected torrent
         let currentSubtitleUrl = null; // Track active subtitle URL (blob or server)
+        let currentViewMode = 'folder'; // 'folder' or 'flat'
+        let currentSortOrder = 'default';
+        let fileSearchFilterQuery = '';
+        let collapsedFolders = new Set(); // Set of folder paths that are collapsed
 
         // Custom Toast system
         function showToast(message, type = 'info') {
@@ -2177,12 +2658,15 @@
                 isTorrentPaused = !!filesData.paused;
                 updatePauseButtonUI();
 
-                // Reset file sort select to default and show sorting select
+                // Reset file sort select to default and show toolbar
                 document.getElementById('fileSortSelect').value = 'default';
                 currentSortOrder = 'default';
-                document.getElementById('file-sort-container').style.display = 'flex';
+                fileSearchFilterQuery = '';
+                document.getElementById('fileSearchInput').value = '';
+                document.getElementById('clearFileSearchBtn').style.display = 'none';
+                document.getElementById('file-explorer-toolbar').style.display = 'flex';
                 
-                renderFileList(filesData.files);
+                renderFileList(getFilteredFiles());
 
                 startStatsPolling();
             } catch (e) {
@@ -2210,10 +2694,13 @@
             document.getElementById('videoFilesSection').style.display = 'none';
             document.getElementById('imageFilesSection').style.display = 'none';
             document.getElementById('otherFilesSection').style.display = 'none';
+            document.getElementById('folderTreeViewContainer').style.display = 'none';
+            document.getElementById('flatFilesContainer').style.display = 'none';
+            document.getElementById('torrentFilesSummaryBadge').style.display = 'none';
             
             document.getElementById('playerCard').style.display = 'none';
             document.getElementById('playerContainer').innerHTML = '';
-            document.getElementById('file-sort-container').style.display = 'none';
+            document.getElementById('file-explorer-toolbar').style.display = 'none';
 
             const loadBtn = document.getElementById('loadBtn');
             const originalBtnText = loadBtn.textContent;
@@ -2242,13 +2729,16 @@
                 isTorrentPaused = !!data.paused;
                 updatePauseButtonUI();
 
-                // Reset file sort select to default and show sorting select
+                // Reset file sort select to default and show toolbar
                 document.getElementById('fileSortSelect').value = 'default';
                 currentSortOrder = 'default';
-                document.getElementById('file-sort-container').style.display = 'flex';
+                fileSearchFilterQuery = '';
+                document.getElementById('fileSearchInput').value = '';
+                document.getElementById('clearFileSearchBtn').style.display = 'none';
+                document.getElementById('file-explorer-toolbar').style.display = 'flex';
 
                 document.getElementById('torrentName').textContent = data.name;
-                renderFileList(data.files);
+                renderFileList(getFilteredFiles());
                 
                 showToast('Torrent loaded successfully! Ready to stream.', 'success');
                 loadActiveStreams();
@@ -2263,95 +2753,689 @@
             }
         }
 
-        function renderFileList(files) {
-            const videos = files.filter(f => f.type === 'video');
-            const images = files.filter(f => f.type === 'image');
-            const subtitles = files.filter(f => f.type === 'subtitle');
-            const others = files.filter(f => f.type !== 'video' && f.type !== 'image' && f.type !== 'subtitle');
-
-            // Render Video Section
-            const videoSect = document.getElementById('videoFilesSection');
-            if (videos.length > 0) {
-                videoSect.style.display = 'block';
-                document.getElementById('videoFilesList').innerHTML = videos.map(f => renderFileRow(f, 'video')).join('');
-            } else {
-                videoSect.style.display = 'none';
-            }
-
-            // Render Image Section
-            const imageSect = document.getElementById('imageFilesSection');
-            if (images.length > 0) {
-                imageSect.style.display = 'block';
-                document.getElementById('imageFilesList').innerHTML = images.map(f => renderFileRow(f, 'image')).join('');
-            } else {
-                imageSect.style.display = 'none';
-            }
-
-            // Render Others Section
-            const otherSect = document.getElementById('otherFilesSection');
-            if (others.length > 0) {
-                otherSect.style.display = 'block';
-                document.getElementById('otherFilesList').innerHTML = others.map(f => renderFileRow(f, 'other')).join('');
-            } else {
-                otherSect.style.display = 'none';
-            }
-
-            // Populate subtitle list for the subtitle panel
-            populateTorrentSubtitleList(subtitles);
+        // Helper to sanitize paths for HTML IDs
+        function escapeId(str) {
+            return String(str || '').replace(/[^a-zA-Z0-9_-]/g, '_');
         }
 
-        function renderFileRow(file, type) {
+        // Filter currentFiles by search query
+        function getFilteredFiles() {
+            if (!fileSearchFilterQuery) return currentFiles;
+            return currentFiles.filter(f => {
+                const nameMatch = f.name.toLowerCase().includes(fileSearchFilterQuery);
+                const pathMatch = (f.path || '').toLowerCase().includes(fileSearchFilterQuery);
+                return nameMatch || pathMatch;
+            });
+        }
+
+        // Sort files array based on currentSortOrder
+        function sortFilesArray(files) {
+            const arr = [...files];
+            if (currentSortOrder === 'name-asc') {
+                arr.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+            } else if (currentSortOrder === 'name-desc') {
+                arr.sort((a, b) => b.name.localeCompare(a.name, undefined, { numeric: true, sensitivity: 'base' }));
+            } else if (currentSortOrder === 'size-desc') {
+                arr.sort((a, b) => b.size - a.size);
+            } else if (currentSortOrder === 'size-asc') {
+                arr.sort((a, b) => a.size - b.size);
+            } else {
+                arr.sort((a, b) => a.index - b.index);
+            }
+            return arr;
+        }
+
+        function sortFiles() {
+            const select = document.getElementById('fileSortSelect');
+            currentSortOrder = select.value;
+            renderFileList(getFilteredFiles());
+        }
+
+        function onFileSearchInput(val) {
+            fileSearchFilterQuery = val.trim().toLowerCase();
+            const clearBtn = document.getElementById('clearFileSearchBtn');
+            if (clearBtn) clearBtn.style.display = fileSearchFilterQuery ? 'block' : 'none';
+            renderFileList(getFilteredFiles());
+        }
+
+        function clearFileSearch() {
+            const input = document.getElementById('fileSearchInput');
+            if (input) input.value = '';
+            onFileSearchInput('');
+        }
+
+        function switchViewMode(mode) {
+            currentViewMode = mode;
+            const folderBtn = document.getElementById('viewModeFolderBtn');
+            const flatBtn = document.getElementById('viewModeFlatBtn');
+            if (folderBtn) folderBtn.classList.toggle('active', mode === 'folder');
+            if (flatBtn) flatBtn.classList.toggle('active', mode === 'flat');
+            renderFileList(getFilteredFiles());
+        }
+
+        // Build hierarchical folder tree from flat file array
+        function buildFileTree(files) {
+            const root = { name: '', path: '', isDir: true, children: {}, files: [], totalSize: 0, fileCount: 0, indices: [] };
+            
+            files.forEach(file => {
+                const normPath = (file.path || file.name).replace(/\\/g, '/');
+                const parts = normPath.split('/').filter(Boolean);
+                let curr = root;
+                curr.totalSize += file.size;
+                curr.fileCount++;
+                curr.indices.push(file.index);
+                
+                for (let i = 0; i < parts.length - 1; i++) {
+                    const dirName = parts[i];
+                    const dirPath = parts.slice(0, i + 1).join('/');
+                    if (!curr.children[dirName]) {
+                        curr.children[dirName] = {
+                            name: dirName,
+                            path: dirPath,
+                            isDir: true,
+                            children: {},
+                            files: [],
+                            totalSize: 0,
+                            fileCount: 0,
+                            indices: []
+                        };
+                    }
+                    curr = curr.children[dirName];
+                    curr.totalSize += file.size;
+                    curr.fileCount++;
+                    curr.indices.push(file.index);
+                }
+                curr.files.push(file);
+            });
+            return root;
+        }
+
+        function getDisplayTreeRoot(tree) {
+            const childKeys = Object.keys(tree.children);
+            // If there is only 1 top-level directory and no files in root, unwrap it for immediate visibility of seasons/folders
+            if (childKeys.length === 1 && tree.files.length === 0) {
+                return tree.children[childKeys[0]];
+            }
+            return tree;
+        }
+
+        function toggleFolderCollapse(folderPath, event) {
+            if (event) event.stopPropagation();
+            const folderId = `folder-${escapeId(folderPath)}`;
+            const folderEl = document.getElementById(folderId);
+            if (!folderEl) return;
+
+            if (collapsedFolders.has(folderPath)) {
+                collapsedFolders.delete(folderPath);
+                folderEl.classList.add('open');
+            } else {
+                collapsedFolders.add(folderPath);
+                folderEl.classList.remove('open');
+            }
+        }
+
+        function expandAllFolders() {
+            collapsedFolders.clear();
+            document.querySelectorAll('.folder-card').forEach(card => card.classList.add('open'));
+        }
+
+        function collapseAllFolders() {
+            document.querySelectorAll('.folder-card').forEach(card => {
+                card.classList.remove('open');
+                const path = card.getAttribute('data-folder-path');
+                if (path) collapsedFolders.add(path);
+            });
+        }
+
+        function renderFolderNode(node, depth = 0) {
+            const childKeys = Object.keys(node.children);
+            const hasItems = childKeys.length > 0 || node.files.length > 0;
+            if (!hasItems) return '';
+
+            const isCollapsed = collapsedFolders.has(node.path);
+            const openClass = isCollapsed ? '' : 'open';
+            const safePath = escapeHtml(node.path).replace(/'/g, "\\'");
+
+            // Calculate downloaded size and count of selected
+            let downloadedSize = 0;
+            let totalFiles = node.indices.length;
+            let selectedCount = 0;
+            let completedCount = 0;
+            node.indices.forEach(idx => {
+                const f = currentFiles.find(cf => cf.index === idx);
+                if (f) {
+                    downloadedSize += (f.downloaded || (f.progress ? f.progress * f.size : 0));
+                    if (f.selected) selectedCount++;
+                    if (f.progress >= 0.999) completedCount++;
+                }
+            });
+            const isAllCompleted = (completedCount === totalFiles && totalFiles > 0);
+            const isAllPaused = (selectedCount === 0);
+            const isAllSelected = (selectedCount === totalFiles && totalFiles > 0);
+            const progressPct = node.totalSize > 0 ? Math.round((downloadedSize / node.totalSize) * 100) : 0;
+            const progressText = `${progressPct}% (${formatBytes(downloadedSize)} / ${formatBytes(node.totalSize)})`;
+
+            const indicesJson = JSON.stringify(node.indices).replace(/"/g, '&quot;');
+            window._folderNodesMap = window._folderNodesMap || new Map();
+            window._folderNodesMap.set(node.path, { indices: node.indices, totalSize: node.totalSize });
+
+            let html = `
+                <div class="folder-card ${openClass}" id="folder-${escapeId(node.path)}" data-folder-path="${escapeHtml(node.path)}">
+                    <div class="folder-header" onclick="toggleFolderCollapse('${safePath}', event)">
+                        <div class="folder-header-left">
+                            <span class="folder-chevron">▶</span>
+                            <span class="folder-icon">📁</span>
+                            <span class="folder-name" title="${escapeHtml(node.name)}">${escapeHtml(node.name)}</span>
+                            <div class="folder-badges">
+                                <span class="folder-badge">${totalFiles} item${totalFiles === 1 ? '' : 's'}</span>
+                                <span class="folder-badge">${formatBytes(node.totalSize)}</span>
+                                <span class="folder-badge accent" id="folder-prog-${escapeId(node.path)}">${progressText}</span>
+                                <span class="folder-badge status-tag ${isAllCompleted ? 'complete' : isAllPaused ? 'paused' : 'downloading'}" id="folder-status-${escapeId(node.path)}">
+                                    ${isAllCompleted ? '✅ Ready' : isAllPaused ? '⏸️ Paused' : `⬇️ Downloading (${selectedCount}/${totalFiles})`}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="folder-actions" onclick="event.stopPropagation()">
+                            <button class="folder-action-btn download-btn ${isAllSelected ? 'active' : ''}" id="folder-dl-btn-${escapeId(node.path)}" onclick="batchFolderDownload(${indicesJson}, 'select')" title="Start downloading all files in this folder">
+                                ${isAllSelected ? '⬇️ Downloading Folder' : '▶️ Download Folder'}
+                            </button>
+                            <button class="folder-action-btn pause-btn ${isAllPaused ? 'active' : ''}" id="folder-pause-btn-${escapeId(node.path)}" onclick="batchFolderDownload(${indicesJson}, 'deselect')" title="Pause downloading all files in this folder">
+                                ${isAllPaused ? '⏸️ Paused' : '⏸️ Pause Folder'}
+                            </button>
+                        </div>
+                    </div>
+                    <div class="folder-content">
+            `;
+
+            // Render subfolders first (sorted alphabetically)
+            childKeys.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })).forEach(k => {
+                html += renderFolderNode(node.children[k], depth + 1);
+            });
+
+            // Render files in this directory (sorted according to current sort order)
+            const sortedFiles = sortFilesArray(node.files);
+            sortedFiles.forEach(f => {
+                html += renderFileRow(f, f.type, true);
+            });
+
+            html += `
+                    </div>
+                </div>
+            `;
+            return html;
+        }
+
+        function renderFileList(files) {
+            // Update subtitle list for player panel
+            const subtitles = currentFiles.filter(f => f.type === 'subtitle');
+            populateTorrentSubtitleList(subtitles);
+
+            const folderContainer = document.getElementById('folderTreeViewContainer');
+            const flatContainer = document.getElementById('flatFilesContainer');
+            const expandControls = document.getElementById('folderExpandControls');
+
+            if (currentViewMode === 'folder') {
+                window._folderNodesMap = new Map();
+                folderContainer.style.display = 'block';
+                flatContainer.style.display = 'none';
+                if (expandControls) expandControls.style.display = 'flex';
+
+                const tree = buildFileTree(files);
+                const displayRoot = getDisplayTreeRoot(tree);
+                const treeContainer = document.getElementById('folderTreeList');
+
+                if (files.length === 0) {
+                    treeContainer.innerHTML = `<div style="text-align:center; padding: 30px; color: var(--text-secondary);">No files match your search query.</div>`;
+                    updateFilesSummaryBadge();
+                    return;
+                }
+
+                const childKeys = Object.keys(displayRoot.children);
+                let treeHtml = '';
+
+                if (childKeys.length === 0 && displayRoot.files.length > 0) {
+                    const sortedFiles = sortFilesArray(displayRoot.files);
+                    treeHtml = sortedFiles.map(f => renderFileRow(f, f.type, true)).join('');
+                } else {
+                    childKeys.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })).forEach(k => {
+                        treeHtml += renderFolderNode(displayRoot.children[k], 0);
+                    });
+                    if (displayRoot.files.length > 0) {
+                        const sortedRootFiles = sortFilesArray(displayRoot.files);
+                        const rootIndices = displayRoot.files.map(f => f.index);
+                        const rootSize = displayRoot.files.reduce((acc, f) => acc + (f.size || 0), 0);
+                        window._folderNodesMap.set('__root__', { indices: rootIndices, totalSize: rootSize });
+                        const rootIndicesJson = JSON.stringify(rootIndices).replace(/"/g, '&quot;');
+                        let rootSel = 0; let rootComp = 0; let rootDl = 0;
+                        rootIndices.forEach(idx => {
+                            const f = currentFiles.find(cf => cf.index === idx);
+                            if (f) {
+                                rootDl += (f.downloaded || (f.progress ? f.progress * f.size : 0));
+                                if (f.selected) rootSel++;
+                                if (f.progress >= 0.999) rootComp++;
+                            }
+                        });
+                        const isRootPaused = (rootSel === 0);
+                        const isRootSel = (rootSel === rootIndices.length && rootIndices.length > 0);
+                        const isRootComp = (rootComp === rootIndices.length && rootIndices.length > 0);
+                        const rootProgPct = rootSize > 0 ? Math.round((rootDl / rootSize) * 100) : 0;
+                        const rootProgText = `${rootProgPct}% (${formatBytes(rootDl)} / ${formatBytes(rootSize)})`;
+
+                        treeHtml += `
+                            <div class="folder-card open" id="folder-root-files" data-folder-path="__root__">
+                                <div class="folder-header" onclick="toggleFolderCollapse('__root__', event)">
+                                    <div class="folder-header-left">
+                                        <span class="folder-chevron">▶</span>
+                                        <span class="folder-icon">📂</span>
+                                        <span class="folder-name">Root Files</span>
+                                        <div class="folder-badges">
+                                            <span class="folder-badge">${displayRoot.files.length} items</span>
+                                            <span class="folder-badge">${formatBytes(rootSize)}</span>
+                                            <span class="folder-badge accent" id="folder-prog-__root__">${rootProgText}</span>
+                                            <span class="folder-badge status-tag ${isRootComp ? 'complete' : isRootPaused ? 'paused' : 'downloading'}" id="folder-status-__root__">
+                                                ${isRootComp ? '✅ Ready' : isRootPaused ? '⏸️ Paused' : `⬇️ Downloading (${rootSel}/${rootIndices.length})`}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="folder-actions" onclick="event.stopPropagation()">
+                                        <button class="folder-action-btn download-btn ${isRootSel ? 'active' : ''}" id="folder-dl-btn-__root__" onclick="batchFolderDownload(${rootIndicesJson}, 'select')" title="Start downloading all files in this folder">
+                                            ${isRootSel ? '⬇️ Downloading Folder' : '▶️ Download Folder'}
+                                        </button>
+                                        <button class="folder-action-btn pause-btn ${isRootPaused ? 'active' : ''}" id="folder-pause-btn-__root__" onclick="batchFolderDownload(${rootIndicesJson}, 'deselect')" title="Pause downloading all files in this folder">
+                                            ${isRootPaused ? '⏸️ Paused' : '⏸️ Pause Folder'}
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="folder-content">
+                                    ${sortedRootFiles.map(f => renderFileRow(f, f.type, true)).join('')}
+                                </div>
+                            </div>
+                        `;
+                    }
+                }
+                treeContainer.innerHTML = treeHtml;
+
+            } else {
+                // Flat Categorized View
+                folderContainer.style.display = 'none';
+                flatContainer.style.display = 'block';
+                if (expandControls) expandControls.style.display = 'none';
+
+                const sorted = sortFilesArray(files);
+                const videos = sorted.filter(f => f.type === 'video');
+                const images = sorted.filter(f => f.type === 'image');
+                const others = sorted.filter(f => f.type !== 'video' && f.type !== 'image' && f.type !== 'subtitle');
+
+                const videoSect = document.getElementById('videoFilesSection');
+                if (videos.length > 0) {
+                    videoSect.style.display = 'block';
+                    document.getElementById('videoFilesList').innerHTML = videos.map(f => renderFileRow(f, 'video', false)).join('');
+                } else {
+                    videoSect.style.display = 'none';
+                }
+
+                const imageSect = document.getElementById('imageFilesSection');
+                if (images.length > 0) {
+                    imageSect.style.display = 'block';
+                    document.getElementById('imageFilesList').innerHTML = images.map(f => renderFileRow(f, 'image', false)).join('');
+                } else {
+                    imageSect.style.display = 'none';
+                }
+
+                const otherSect = document.getElementById('otherFilesSection');
+                if (others.length > 0) {
+                    otherSect.style.display = 'block';
+                    document.getElementById('otherFilesList').innerHTML = others.map(f => renderFileRow(f, 'other', false)).join('');
+                } else {
+                    otherSect.style.display = 'none';
+                }
+            }
+
+            updateFilesSummaryBadge();
+        }
+
+        function renderFileRow(file, type, isTreeView = false) {
             const icons = { video: '🎬', image: '🖼️', subtitle: '🗒️', other: '📄' };
             const isActive = activeFileIndex === file.index ? 'active' : '';
             
-            // Build action buttons
-            let actions = '';
+            const isCompleted = (file.progress >= 0.999);
+            const isDownloading = file.selected && !isCompleted;
+            const pct = Math.round((file.progress || 0) * 100);
             
-            // Stream URL for VLC / Player
+            let statusBadge = '';
+            if (isCompleted) {
+                statusBadge = `<span class="file-status-tag complete" id="file-status-${file.index}">✅ Ready (${pct}%)</span>`;
+            } else if (isDownloading) {
+                statusBadge = `
+                    <span class="file-status-tag downloading" id="file-status-${file.index}">
+                        ⬇️ Downloading
+                        <span class="file-progress-mini">
+                            <span class="file-progress-mini-fill" id="file-progress-${file.index}" style="width: ${pct}%;"></span>
+                        </span>
+                        <span id="file-pct-${file.index}">${pct}%</span>
+                    </span>`;
+            } else {
+                statusBadge = `<span class="file-status-tag paused" id="file-status-${file.index}">⏸️ Paused (${pct}%)</span>`;
+            }
+
+            let pathInfo = '';
+            const normPath = (file.path || file.name).replace(/\\/g, '/');
+            if (!isTreeView && normPath.includes('/')) {
+                const lastSlash = normPath.lastIndexOf('/');
+                const folderPart = normPath.slice(0, lastSlash);
+                pathInfo = `<span class="file-path-badge" title="${escapeHtml(folderPart)}">📁 ${escapeHtml(folderPart)}</span>`;
+            }
+
             const streamUrl = `${window.location.origin}/api/stream/${currentInfoHash}/stream/${file.index}`;
             const downloadUrl = `${window.location.origin}/api/stream/${currentInfoHash}/file/${file.index}`;
             
+            const dlToggleIcon = file.selected ? '⏸️' : '⬇️';
+            const dlToggleTitle = file.selected ? 'Pause download for this file' : 'Start downloading this file';
+            const dlActiveClass = file.selected ? 'active-dl' : '';
+
+            const isWatched = isEpisodeWatched(file.index);
+            const watchedBadge = isWatched ? `<span class="file-status-tag watched" id="file-watched-${file.index}">👁️ Watched</span>` : '';
+
+            let actions = '';
             if (type === 'video') {
                 actions += `
-                    <button class="icon-btn play-btn" onclick="playFile(${file.index}, 'video')" title="Play in Browser">▶️</button>
-                    <button class="icon-btn vlc-btn" onclick="playInVLC('${streamUrl}')" title="Play in VLC Player">🧡</button>
+                    <button class="icon-btn play-btn" onclick="playFileOnly(${file.index}, 'video')" title="Stream Episode (Downloads this episode only)">▶️</button>
+                    <button class="icon-btn ${dlActiveClass}" id="file-toggle-btn-${file.index}" onclick="toggleFileDownload(${file.index})" title="${dlToggleTitle}">${dlToggleIcon}</button>
+                    <button class="icon-btn watched-btn ${isWatched ? 'is-watched' : ''}" id="file-watched-btn-${file.index}" onclick="toggleEpisodeWatched(${file.index})" title="${isWatched ? 'Mark as unwatched' : 'Mark as watched'}">${isWatched ? '👁️' : '👁️‍🗨️'}</button>
+                    <button class="icon-btn clear-btn" onclick="clearFileContent(${file.index})" title="Clear downloaded video data to free disk space">🧹</button>
+                    <button class="icon-btn vlc-btn" onclick="playInVLC('${streamUrl}', ${file.index})" title="Play in VLC Player">🧡</button>
                     <button class="icon-btn" onclick="copyStreamUrl('${streamUrl}', this)" title="Copy Stream URL (for VLC/PotPlayer)">🔗</button>
                 `;
             } else if (type === 'image') {
                 actions += `
-                    <button class="icon-btn play-btn" onclick="playFile(${file.index}, 'image')" title="View Image">👁️</button>
+                    <button class="icon-btn play-btn" onclick="playFileOnly(${file.index}, 'image')" title="View Image">👁️</button>
+                    <button class="icon-btn ${dlActiveClass}" id="file-toggle-btn-${file.index}" onclick="toggleFileDownload(${file.index})" title="${dlToggleTitle}">${dlToggleIcon}</button>
+                    <button class="icon-btn clear-btn" onclick="clearFileContent(${file.index})" title="Clear downloaded file data to free disk space">🧹</button>
+                `;
+            } else {
+                actions += `
+                    <button class="icon-btn ${dlActiveClass}" id="file-toggle-btn-${file.index}" onclick="toggleFileDownload(${file.index})" title="${dlToggleTitle}">${dlToggleIcon}</button>
+                    <button class="icon-btn clear-btn" onclick="clearFileContent(${file.index})" title="Clear downloaded file data to free disk space">🧹</button>
                 `;
             }
 
-            // Always add direct download button
             actions += `
-                <a href="${downloadUrl}" download="${escapeHtml(file.name)}" class="icon-btn" style="text-decoration:none;" title="Download File">📥</a>
+                <a href="${downloadUrl}" download="${escapeHtml(file.name)}" class="icon-btn" style="text-decoration:none;" title="Download File directly">📥</a>
             `;
 
             return `
                 <div class="file-row ${isActive}" id="file-row-${file.index}">
-                    <div class="file-main-info" onclick="triggerFileView(${file.index}, '${type}')">
+                    <div class="file-main-info" onclick="playFileOnly(${file.index}, '${type}')" title="Click to stream this episode (downloads this episode only)">
                         <span class="file-icon">${icons[type] || '📄'}</span>
                         <div class="file-name-meta">
                             <div class="file-name-text" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</div>
-                            <div class="file-size-text">${formatBytes(file.size)}</div>
+                            <div class="file-meta-row">
+                                <span class="file-size-text">${formatBytes(file.size)}</span>
+                                ${pathInfo}
+                                <span id="file-status-holder-${file.index}">${statusBadge}</span>
+                                <span id="file-watched-holder-${file.index}">${watchedBadge}</span>
+                            </div>
                         </div>
                     </div>
-                    <div class="file-actions">
+                    <div class="file-actions" onclick="event.stopPropagation()">
                         ${actions}
                     </div>
                 </div>
             `;
         }
 
-        function triggerFileView(index, type) {
-            if (type === 'video' || type === 'image') {
-                playFile(index, type);
-            } else {
-                // For other files, download directly
-                const downloadUrl = `${window.location.origin}/api/stream/${currentInfoHash}/file/${index}`;
-                window.open(downloadUrl, '_blank');
+        // When user clicks on an episode to watch: streams and downloads only that episode!
+        async function playFileOnly(fileIndex, type) {
+            if (!currentInfoHash) return;
+            const file = currentFiles.find(f => f.index === fileIndex);
+            try {
+                // Ensure this specific episode is selected for download from torrent peers
+                await fetch(`/api/stream/${currentInfoHash}/files/${fileIndex}/select`, { method: 'POST' });
+                if (file) {
+                    file.selected = true;
+                    updateSingleFileUI(file);
+                }
+                updateFilesSummaryBadge();
+                updateAllFoldersUI();
+            } catch (err) {
+                console.error('Error selecting file for playback:', err);
             }
+            playFile(fileIndex, type);
+        }
+
+        function triggerFileView(index, type) {
+            playFileOnly(index, type);
+        }
+
+        async function toggleFileDownload(fileIndex) {
+            if (!currentInfoHash) return;
+            const file = currentFiles.find(f => f.index === fileIndex);
+            if (!file) return;
+
+            const action = file.selected ? 'deselect' : 'select';
+            try {
+                const res = await fetch(`/api/stream/${currentInfoHash}/files/${fileIndex}/${action}`, { method: 'POST' });
+                if (!res.ok) throw new Error(`Failed to ${action} file`);
+                file.selected = !file.selected;
+                updateSingleFileUI(file);
+                updateFilesSummaryBadge();
+                updateAllFoldersUI();
+                showToast(`File ${file.selected ? 'queued for download' : 'download paused'}.`, 'info');
+            } catch (err) {
+                showToast(`Error updating file download: ` + err.message, 'error');
+            }
+        }
+
+        async function pauseAllDownloads() {
+            if (!currentInfoHash) return;
+            const btn = document.getElementById('pauseAllBtn');
+            btn.disabled = true;
+            try {
+                const res = await fetch(`/api/stream/${currentInfoHash}/files/pause-all`, { method: 'POST' });
+                if (!res.ok) throw new Error('Failed to pause downloads');
+                currentFiles.forEach(f => f.selected = false);
+                currentFiles.forEach(f => updateSingleFileUI(f));
+                updateFilesSummaryBadge();
+                updateAllFoldersUI();
+                showToast('All downloads paused. Click any episode to stream/download it individually.', 'info');
+            } catch (err) {
+                showToast('Error pausing downloads: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function resumeAllDownloads() {
+            if (!currentInfoHash) return;
+            const btn = document.getElementById('resumeAllBtn');
+            btn.disabled = true;
+            try {
+                const res = await fetch(`/api/stream/${currentInfoHash}/files/resume-all`, { method: 'POST' });
+                if (!res.ok) throw new Error('Failed to resume downloads');
+                currentFiles.forEach(f => f.selected = true);
+                currentFiles.forEach(f => updateSingleFileUI(f));
+                updateFilesSummaryBadge();
+                updateAllFoldersUI();
+                showToast('Resumed downloading all files in torrent.', 'success');
+            } catch (err) {
+                showToast('Error resuming downloads: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function batchFolderDownload(indices, action) {
+            if (!currentInfoHash || !Array.isArray(indices)) return;
+            try {
+                const res = await fetch(`/api/stream/${currentInfoHash}/files/batch`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action, indices })
+                });
+                if (!res.ok) throw new Error('Batch operation failed');
+                const isSel = (action === 'select');
+                const idxSet = new Set(indices);
+                currentFiles.forEach(f => {
+                    if (idxSet.has(f.index)) {
+                        f.selected = isSel;
+                        updateSingleFileUI(f);
+                    }
+                });
+                updateFilesSummaryBadge();
+                updateAllFoldersUI();
+                showToast(`Folder files ${isSel ? 'queued for download' : 'download paused'}.`, 'info');
+            } catch (err) {
+                showToast('Error updating folder: ' + err.message, 'error');
+            }
+        }
+
+        function updateFolderUI(path, indices, totalSize) {
+            const escaped = escapeId(path);
+            const progEl = document.getElementById(`folder-prog-${escaped}`);
+            const statusEl = document.getElementById(`folder-status-${escaped}`);
+            const dlBtn = document.getElementById(`folder-dl-btn-${escaped}`);
+            const pauseBtn = document.getElementById(`folder-pause-btn-${escaped}`);
+            if (!progEl && !statusEl && !dlBtn && !pauseBtn) return;
+
+            let downloadedSize = 0;
+            let selectedCount = 0;
+            let completedCount = 0;
+            const totalFiles = indices.length;
+
+            indices.forEach(idx => {
+                const f = currentFiles.find(cf => cf.index === idx);
+                if (f) {
+                    downloadedSize += (f.downloaded || (f.progress ? f.progress * f.size : 0));
+                    if (f.selected) selectedCount++;
+                    if (f.progress >= 0.999) completedCount++;
+                }
+            });
+
+            const isAllCompleted = (completedCount === totalFiles && totalFiles > 0);
+            const isAllPaused = (selectedCount === 0);
+            const isAllSelected = (selectedCount === totalFiles && totalFiles > 0);
+            const progressPct = totalSize > 0 ? Math.round((downloadedSize / totalSize) * 100) : 0;
+
+            if (progEl) {
+                progEl.textContent = `${progressPct}% (${formatBytes(downloadedSize)} / ${formatBytes(totalSize)})`;
+            }
+
+            if (statusEl) {
+                statusEl.className = `folder-badge status-tag ${isAllCompleted ? 'complete' : isAllPaused ? 'paused' : 'downloading'}`;
+                if (isAllCompleted) {
+                    statusEl.innerHTML = '✅ Ready';
+                } else if (isAllPaused) {
+                    statusEl.innerHTML = '⏸️ Paused';
+                } else {
+                    statusEl.innerHTML = `⬇️ Downloading (${selectedCount}/${totalFiles})`;
+                }
+            }
+
+            if (dlBtn) {
+                if (isAllSelected) {
+                    dlBtn.classList.add('active');
+                    dlBtn.innerHTML = '⬇️ Downloading Folder';
+                } else {
+                    dlBtn.classList.remove('active');
+                    dlBtn.innerHTML = '▶️ Download Folder';
+                }
+            }
+
+            if (pauseBtn) {
+                if (isAllPaused) {
+                    pauseBtn.classList.add('active');
+                    pauseBtn.innerHTML = '⏸️ Paused';
+                } else {
+                    pauseBtn.classList.remove('active');
+                    pauseBtn.innerHTML = '⏸️ Pause Folder';
+                }
+            }
+        }
+
+        function updateAllFoldersUI() {
+            if (!window._folderNodesMap) return;
+            for (const [path, info] of window._folderNodesMap.entries()) {
+                updateFolderUI(path, info.indices, info.totalSize);
+            }
+        }
+
+        function updateFilesSummaryBadge() {
+            const badge = document.getElementById('torrentFilesSummaryBadge');
+            const text = document.getElementById('filesSummaryText');
+            if (!badge || !text || !currentFiles.length) return;
+            badge.style.display = 'inline-flex';
+            const selectedCount = currentFiles.filter(f => f.selected).length;
+            const total = currentFiles.length;
+            const pulse = badge.querySelector('.pulse-dot');
+
+            if (selectedCount === 0) {
+                text.textContent = `All ${total} files paused`;
+                badge.style.color = '#9ca3af';
+                if (pulse) {
+                    pulse.style.background = '#6b7280';
+                    pulse.style.boxShadow = 'none';
+                }
+            } else if (selectedCount === total) {
+                text.textContent = `Downloading all ${total} files`;
+                badge.style.color = 'var(--accent-cyan)';
+                if (pulse) {
+                    pulse.style.background = 'var(--accent-cyan)';
+                    pulse.style.boxShadow = '0 0 8px var(--accent-cyan)';
+                }
+            } else {
+                text.textContent = `Downloading ${selectedCount} of ${total} files (selective)`;
+                badge.style.color = 'var(--accent-cyan)';
+                if (pulse) {
+                    pulse.style.background = 'var(--accent-cyan)';
+                    pulse.style.boxShadow = '0 0 8px var(--accent-cyan)';
+                }
+            }
+        }
+
+        function updateSingleFileUI(file) {
+            const isCompleted = (file.progress >= 0.999);
+            const isDownloading = file.selected && !isCompleted;
+            const pct = Math.round((file.progress || 0) * 100);
+
+            const holder = document.getElementById(`file-status-holder-${file.index}`);
+            if (holder) {
+                if (isCompleted) {
+                    holder.innerHTML = `<span class="file-status-tag complete" id="file-status-${file.index}">✅ Ready (${pct}%)</span>`;
+                } else if (isDownloading) {
+                    holder.innerHTML = `
+                        <span class="file-status-tag downloading" id="file-status-${file.index}">
+                            ⬇️ Downloading
+                            <span class="file-progress-mini">
+                                <span class="file-progress-mini-fill" id="file-progress-${file.index}" style="width: ${pct}%;"></span>
+                            </span>
+                            <span id="file-pct-${file.index}">${pct}%</span>
+                        </span>`;
+                } else {
+                    holder.innerHTML = `<span class="file-status-tag paused" id="file-status-${file.index}">⏸️ Paused (${pct}%)</span>`;
+                }
+            }
+
+            const toggleBtn = document.getElementById(`file-toggle-btn-${file.index}`);
+            if (toggleBtn) {
+                toggleBtn.textContent = file.selected ? '⏸️' : '⬇️';
+                toggleBtn.title = file.selected ? 'Pause download for this file' : 'Start downloading this file';
+                if (file.selected) toggleBtn.classList.add('active-dl');
+                else toggleBtn.classList.remove('active-dl');
+            }
+        }
+
+        function updateFilesStatsLive(filesStats) {
+            filesStats.forEach(stat => {
+                const f = currentFiles.find(cf => cf.index === stat.index);
+                if (f) {
+                    f.progress = stat.progress;
+                    f.downloaded = stat.downloaded;
+                    f.selected = stat.selected;
+                    updateSingleFileUI(f);
+                }
+            });
+            updateFilesSummaryBadge();
+            updateAllFoldersUI();
         }
 
         function detectVideoCompatibility(filename) {
@@ -2481,6 +3565,22 @@
                 </video>
             `;
 
+            const video = document.getElementById('mainVideoPlayer');
+            if (video && activeFileIndex !== null) {
+                const fIdx = activeFileIndex;
+                video.addEventListener('ended', () => {
+                    setEpisodeWatched(fIdx, true);
+                    showToast('Episode marked as watched. Click 🧹 to clear its content whenever you wish to free space.', 'info');
+                });
+                video.addEventListener('timeupdate', () => {
+                    if (video.duration && (video.currentTime / video.duration) >= 0.85) {
+                        if (!isEpisodeWatched(fIdx)) {
+                            setEpisodeWatched(fIdx, true);
+                        }
+                    }
+                });
+            }
+
             // Re-apply active subtitle if one was set
             if (currentSubtitleUrl) {
                 addSubtitleTrack(currentSubtitleUrl);
@@ -2505,7 +3605,10 @@
             document.getElementById('floatingPlayerJumpBtn').style.display = 'none';
         }
 
-        async function playInVLC(url) {
+        async function playInVLC(url, fileIndex) {
+            if (typeof fileIndex === 'number') {
+                setEpisodeWatched(fileIndex, true);
+            }
             const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
             
             if (isLocal) {
@@ -2572,6 +3675,11 @@
                     // Update active pause state
                     isTorrentPaused = !!data.paused;
                     updatePauseButtonUI();
+
+                    // Update live file download progress and folder badges
+                    if (Array.isArray(data.files)) {
+                        updateFilesStatsLive(data.files);
+                    }
 
                     // Update active streams sidebar card if visible
                     loadActiveStreams();
@@ -2649,12 +3757,16 @@
                 currentFiles = [];
                 activeFileIndex = null;
                 isTorrentPaused = false;
+                collapsedFolders.clear();
                 
                 document.getElementById('torrentDetailCard').style.display = 'none';
                 document.getElementById('playerCard').style.display = 'none';
                 document.getElementById('playerContainer').innerHTML = '';
                 document.getElementById('magnetInput').value = '';
-                document.getElementById('file-sort-container').style.display = 'none';
+                document.getElementById('file-explorer-toolbar').style.display = 'none';
+                document.getElementById('folderTreeViewContainer').style.display = 'none';
+                document.getElementById('flatFilesContainer').style.display = 'none';
+                document.getElementById('torrentFilesSummaryBadge').style.display = 'none';
                 
                 loadActiveStreams();
             } catch (e) {
@@ -2695,14 +3807,29 @@
             return LANG_NAMES[c] || null;
         }
 
-        // Subtitle appearance state
-        const subStyle = {
+        // Subtitle appearance defaults
+        const DEFAULT_SUB_STYLE = {
             size: '100%',
             color: '#ffffff',
             textStyle: 'shadow',
             bg: 'semi',
             font: 'Inter, sans-serif'
         };
+
+        function loadSavedSubStyle() {
+            try {
+                const saved = localStorage.getItem('torrent_sub_style');
+                if (saved) {
+                    return { ...DEFAULT_SUB_STYLE, ...JSON.parse(saved) };
+                }
+            } catch (e) {
+                console.warn('Failed to parse torrent_sub_style from localStorage', e);
+            }
+            return { ...DEFAULT_SUB_STYLE };
+        }
+
+        // Subtitle appearance state loaded from localStorage
+        const subStyle = loadSavedSubStyle();
 
         function buildCueCSS() {
             let textShadow = 'none';
@@ -2736,28 +3863,38 @@
             styleTag.textContent = buildCueCSS();
         }
 
+        // Initialize saved subtitle appearance styling & active UI buttons immediately on load
+        applySubtitleStyles();
+        syncSubtitleAppearanceUI();
+
+        function syncSubtitleAppearanceUI() {
+            if (!document.getElementById('nfAppearanceBody')) return;
+            // Sync Color swatches
+            document.querySelectorAll('.nf-color-swatch').forEach(btn => {
+                btn.classList.toggle('active', btn.title.toLowerCase() === getColorName(subStyle.color));
+            });
+            // Sync Option pills
+            document.querySelectorAll('.nf-option').forEach(btn => {
+                const oc = btn.getAttribute('onclick') || '';
+                if (oc.includes("'size'")) {
+                    btn.classList.toggle('active', oc.includes(`'${subStyle.size}'`));
+                } else if (oc.includes("'textStyle'")) {
+                    btn.classList.toggle('active', oc.includes(`'${subStyle.textStyle}'`));
+                } else if (oc.includes("'bg'")) {
+                    btn.classList.toggle('active', oc.includes(`'${subStyle.bg}'`));
+                } else if (oc.includes("'font'")) {
+                    btn.classList.toggle('active', oc.includes(`'${subStyle.font}'`));
+                }
+            });
+        }
+
         function setSubStyle(key, value) {
             subStyle[key] = value;
+            try {
+                localStorage.setItem('torrent_sub_style', JSON.stringify(subStyle));
+            } catch (e) {}
 
-            // Update active state on the button that was clicked
-            // Find sibling buttons in the same nf-ap-controls group
-            if (key === 'color') {
-                document.querySelectorAll('.nf-color-swatch').forEach(btn => {
-                    btn.classList.toggle('active', btn.title.toLowerCase() === getColorName(value));
-                });
-            } else {
-                // For nf-option pills, find the group by matching the value
-                document.querySelectorAll('.nf-option').forEach(btn => {
-                    const row = btn.closest('.nf-ap-row');
-                    if (!row) return;
-                    if (btn.textContent.trim() === pillLabel(key, value) || btn.getAttribute('onclick') === `setSubStyle('${key}','${value}')`) {
-                        btn.classList.add('active');
-                    } else if (row.querySelector(`[onclick="setSubStyle('${key}','${value}')"]`)) {
-                        btn.classList.remove('active');
-                    }
-                });
-            }
-
+            syncSubtitleAppearanceUI();
             applySubtitleStyles();
         }
 
@@ -2780,6 +3917,128 @@
             const chevron = document.getElementById('nfChevron');
             const isOpen = body.classList.toggle('open');
             chevron.classList.toggle('open', isOpen);
+            if (isOpen) syncSubtitleAppearanceUI();
+        }
+
+        // ==================== WATCHED EPISODES & CLEAR CONTENT ====================
+        function getWatchedKey() {
+            return `watched_episodes_${currentInfoHash || 'global'}`;
+        }
+
+        function getWatchedSet() {
+            try {
+                const raw = localStorage.getItem(getWatchedKey());
+                if (raw) return new Set(JSON.parse(raw));
+            } catch (e) {}
+            return new Set();
+        }
+
+        function saveWatchedSet(set) {
+            try {
+                localStorage.setItem(getWatchedKey(), JSON.stringify(Array.from(set)));
+            } catch (e) {}
+        }
+
+        function isEpisodeWatched(fileIndex) {
+            return getWatchedSet().has(fileIndex);
+        }
+
+        function setEpisodeWatched(fileIndex, watched) {
+            const set = getWatchedSet();
+            if (watched) set.add(fileIndex);
+            else set.delete(fileIndex);
+            saveWatchedSet(set);
+
+            const btn = document.getElementById(`file-watched-btn-${fileIndex}`);
+            if (btn) {
+                btn.classList.toggle('is-watched', watched);
+                btn.innerHTML = watched ? '👁️' : '👁️‍🗨️';
+                btn.title = watched ? 'Mark as unwatched' : 'Mark as watched';
+            }
+            const holder = document.getElementById(`file-watched-holder-${fileIndex}`);
+            if (holder) {
+                holder.innerHTML = watched ? `<span class="file-status-tag watched" id="file-watched-${fileIndex}">👁️ Watched</span>` : '';
+            }
+        }
+
+        function toggleEpisodeWatched(fileIndex) {
+            const watched = !isEpisodeWatched(fileIndex);
+            setEpisodeWatched(fileIndex, watched);
+            showToast(watched ? 'Episode marked as watched.' : 'Episode marked as unwatched.', 'info');
+        }
+
+        async function clearFileContent(fileIndex) {
+            if (!currentInfoHash) return;
+            const file = currentFiles.find(f => f.index === fileIndex);
+            const fileName = file ? file.name : `Episode ${fileIndex}`;
+
+            if (!confirm(`Clear downloaded video data for "${fileName}" to free disk space?\n\n(You can always stream it again later.)`)) {
+                return;
+            }
+
+            try {
+                const res = await fetch(`/api/stream/${currentInfoHash}/files/${fileIndex}/clear`, { method: 'POST' });
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => ({}));
+                    throw new Error(errData.error || 'Failed to clear content');
+                }
+
+                if (file) {
+                    file.downloaded = 0;
+                    file.progress = 0;
+                    file.selected = false;
+                    updateSingleFileUI(file);
+                }
+                updateFilesSummaryBadge();
+                updateAllFoldersUI();
+                showToast(`Cleared downloaded data for "${fileName}". Disk space freed!`, 'success');
+            } catch (err) {
+                showToast('Error clearing file data: ' + err.message, 'error');
+            }
+        }
+
+        async function clearAllWatchedFiles() {
+            if (!currentInfoHash) return;
+            const watchedSet = getWatchedSet();
+            if (watchedSet.size === 0) {
+                showToast('No episodes have been marked as watched yet. Watch an episode or click 👁️ on a row.', 'info');
+                return;
+            }
+
+            // Find all watched files in this torrent that have downloaded content
+            const candidates = currentFiles.filter(f => watchedSet.has(f.index) && ((f.downloaded && f.downloaded > 0) || (f.progress && f.progress > 0) || f.selected));
+            if (candidates.length === 0) {
+                showToast('Watched episodes have no downloaded content to clear.', 'info');
+                return;
+            }
+
+            const indices = candidates.map(f => f.index);
+            const totalBytes = candidates.reduce((acc, f) => acc + (f.downloaded || (f.progress ? f.progress * f.size : 0)), 0);
+
+            if (!confirm(`Clear downloaded content for ${candidates.length} watched episode(s) to free up ~${formatBytes(totalBytes)} of disk space?`)) {
+                return;
+            }
+
+            try {
+                const res = await fetch(`/api/stream/${currentInfoHash}/files/clear-batch`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ indices })
+                });
+                if (!res.ok) throw new Error('Failed to clear watched files');
+
+                candidates.forEach(f => {
+                    f.downloaded = 0;
+                    f.progress = 0;
+                    f.selected = false;
+                    updateSingleFileUI(f);
+                });
+                updateFilesSummaryBadge();
+                updateAllFoldersUI();
+                showToast(`Cleared ${candidates.length} watched episode(s). Freed up disk space!`, 'success');
+            } catch (err) {
+                showToast('Error clearing watched files: ' + err.message, 'error');
+            }
         }
 
         function populateTorrentSubtitleList(subtitleFiles) {
@@ -3022,27 +4281,6 @@
             };
             return value * (multipliers[unit] || 1);
         }
-
-        let currentSortOrder = 'default';
-        
-        function sortFiles() {
-            const select = document.getElementById('fileSortSelect');
-            currentSortOrder = select.value;
-            
-            let sorted = [...currentFiles];
-            if (currentSortOrder === 'name-asc') {
-                sorted.sort((a, b) => a.name.localeCompare(b.name));
-            } else if (currentSortOrder === 'name-desc') {
-                sorted.sort((a, b) => b.name.localeCompare(a.name));
-            } else if (currentSortOrder === 'size-desc') {
-                sorted.sort((a, b) => b.size - a.size);
-            } else if (currentSortOrder === 'size-asc') {
-                sorted.sort((a, b) => a.size - b.size);
-            }
-            
-            renderFileList(sorted);
-        }
-
         // ==================== UTILS ====================
         function escapeHtml(text) {
             if (!text) return '';

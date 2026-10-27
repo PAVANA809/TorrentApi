@@ -162,7 +162,28 @@ app.get('/search/stream/:query', async (req, res) => {
 // ==================== TORRENT STREAMING ====================
 (async () => {
     const { default: WebTorrent } = await import('webtorrent');
+    let PieceClass = null;
+    try {
+        const { default: Piece } = await import('torrent-piece');
+        PieceClass = Piece;
+    } catch (e) {
+        console.warn('[WARN] Could not import torrent-piece:', e.message);
+    }
+
     const client = new WebTorrent();
+
+    // Ensures that any piece with bitfield === false (not verified/not downloaded) has a valid Piece object
+    // in torrent.pieces array. This prevents WebTorrent's downloaded & progress getters from throwing TypeError: Cannot read properties of null (reading 'length'/'missing').
+    function ensureTorrentPiecesIntegrity(torrent) {
+        if (!torrent || !torrent.pieces || !torrent.bitfield) return;
+        const totalPieces = torrent.pieces.length;
+        for (let i = 0; i < totalPieces; i++) {
+            if (!torrent.bitfield.get(i) && !torrent.pieces[i]) {
+                const len = (i === totalPieces - 1) ? torrent.lastPieceLength : torrent.pieceLength;
+                torrent.pieces[i] = PieceClass ? new PieceClass(len) : { length: len, missing: len };
+            }
+        }
+    }
 
     // Resolve bundled FFmpeg/FFprobe binary paths (ffmpeg-static + @ffprobe-installer)
     let FFMPEG_PATH = 'ffmpeg';
@@ -189,7 +210,8 @@ app.get('/search/stream/:query', async (req, res) => {
                     infoHash: infoHash,
                     magnet: meta.magnet,
                     addedAt: meta.addedAt,
-                    paused: torrent ? torrent.paused : false
+                    paused: torrent ? torrent.paused : false,
+                    selectedFiles: Array.from(meta.selectedFiles || [])
                 });
             }
             fs.writeFileSync(streamsFilePath, JSON.stringify(data, null, 2), 'utf-8');
@@ -209,16 +231,29 @@ app.get('/search/stream/:query', async (req, res) => {
                 for (const item of data) {
                     try {
                         console.log(`[INFO] Restoring torrent: ${item.infoHash}`);
-                        const torrent = client.add(item.magnet);
+                        const torrent = client.add(item.magnet, { deselect: true });
+                        const selectedFiles = new Set(item.selectedFiles || []);
                         
                         activeTorrents.set(item.infoHash, {
                             addedAt: item.addedAt || Date.now(),
-                            magnet: item.magnet
+                            magnet: item.magnet,
+                            selectedFiles: selectedFiles
                         });
                         
-                        if (item.paused) {
-                            torrent.pause();
-                        }
+                        torrent.on('ready', () => {
+                            if (selectedFiles.size > 0) {
+                                torrent.files.forEach((f, idx) => {
+                                    if (selectedFiles.has(idx)) {
+                                        f.select();
+                                    } else {
+                                        f.deselect();
+                                    }
+                                });
+                            }
+                            if (item.paused) {
+                                torrent.pause();
+                            }
+                        });
                     } catch (addErr) {
                         console.error(`[ERROR] Failed to restore torrent ${item.infoHash}:`, addErr.message);
                     }
@@ -336,6 +371,28 @@ app.get('/search/stream/:query', async (req, res) => {
         return mimeTypes[ext] || 'application/octet-stream';
     }
 
+    function formatFilesResponse(torrent, meta) {
+        ensureTorrentPiecesIntegrity(torrent);
+        const selectedFiles = meta?.selectedFiles || new Set();
+        return (torrent.files || []).map((f, i) => {
+            let downloaded = 0;
+            let progress = 0;
+            try { downloaded = f.downloaded || 0; } catch (_) {}
+            try { progress = f.progress || 0; } catch (_) {}
+            const normPath = (f.path || f.name).replace(/\\/g, '/');
+            return {
+                index: i,
+                name: f.name,
+                path: normPath,
+                size: f.length,
+                downloaded,
+                progress,
+                selected: selectedFiles.has(i),
+                type: isVideo(f.name) ? 'video' : isImage(f.name) ? 'image' : isSubtitle(f.name) ? 'subtitle' : 'other'
+            };
+        });
+    }
+
     // Add torrent from magnet link
     app.post('/api/stream/add', async (req, res) => {
         const { magnet } = req.body;
@@ -347,20 +404,17 @@ app.get('/search/stream/:query', async (req, res) => {
             // Check if already added by magnet URI
             let existing = await client.get(magnet);
             if (existing && existing.files) {
-                const files = existing.files.map((f, i) => ({
-                    index: i,
-                    name: f.name,
-                    size: f.length,
-                    type: isVideo(f.name) ? 'video' : isImage(f.name) ? 'image' : isSubtitle(f.name) ? 'subtitle' : 'other'
-                }));
-                // Make sure it is tracked in activeTorrents map
-                if (!activeTorrents.has(existing.infoHash)) {
-                    activeTorrents.set(existing.infoHash, {
+                let meta = activeTorrents.get(existing.infoHash);
+                if (!meta) {
+                    meta = {
                         addedAt: Date.now(),
-                        magnet: magnet
-                    });
+                        magnet: magnet,
+                        selectedFiles: new Set()
+                    };
+                    activeTorrents.set(existing.infoHash, meta);
                     saveActiveStreamsToDisk();
                 }
+                const files = formatFilesResponse(existing, meta);
                 return res.json({
                     infoHash: existing.infoHash,
                     name: existing.name,
@@ -371,8 +425,8 @@ app.get('/search/stream/:query', async (req, res) => {
                 });
             }
 
-            // Remove { announce: [] } to let WebTorrent discover peers via default trackers + magnet trackers
-            const torrent = client.add(magnet);
+            // Add with deselect: true so it doesn't automatically download all files
+            const torrent = client.add(magnet, { deselect: true });
             
             // Wait for ready event (metadata + store ready)
             await new Promise((resolve, reject) => {
@@ -401,18 +455,15 @@ app.get('/search/stream/:query', async (req, res) => {
                 return res.status(500).json({ error: 'Torrent has no files' });
             }
 
-            const files = torrent.files.map((f, i) => ({
-                index: i,
-                name: f.name,
-                size: f.length,
-                type: isVideo(f.name) ? 'video' : isImage(f.name) ? 'image' : isSubtitle(f.name) ? 'subtitle' : 'other'
-            }));
-
-            activeTorrents.set(torrent.infoHash, {
+            const meta = {
                 addedAt: Date.now(),
-                magnet: magnet
-            });
+                magnet: magnet,
+                selectedFiles: new Set()
+            };
+            activeTorrents.set(torrent.infoHash, meta);
             saveActiveStreamsToDisk();
+
+            const files = formatFilesResponse(torrent, meta);
 
             res.json({
                 infoHash: torrent.infoHash,
@@ -443,15 +494,20 @@ app.get('/search/stream/:query', async (req, res) => {
         for (const [infoHash, meta] of activeTorrents.entries()) {
             const torrent = await client.get(infoHash);
             if (torrent) {
+                ensureTorrentPiecesIntegrity(torrent);
+                let progress = 0;
+                let downloaded = 0;
+                try { progress = torrent.progress || 0; } catch (_) {}
+                try { downloaded = torrent.downloaded || 0; } catch (_) {}
                 torrentsList.push({
                     infoHash: torrent.infoHash,
                     name: torrent.name,
-                    progress: torrent.progress,
-                    downloadSpeed: torrent.downloadSpeed,
-                    uploadSpeed: torrent.uploadSpeed,
-                    numPeers: torrent.numPeers,
-                    length: torrent.length,
-                    downloaded: torrent.downloaded,
+                    progress,
+                    downloadSpeed: torrent.downloadSpeed || 0,
+                    uploadSpeed: torrent.uploadSpeed || 0,
+                    numPeers: torrent.numPeers || 0,
+                    length: torrent.length || 0,
+                    downloaded,
                     paused: torrent.paused,
                     addedAt: meta.addedAt
                 });
@@ -470,12 +526,8 @@ app.get('/search/stream/:query', async (req, res) => {
             return res.status(404).json({ error: 'Torrent not found' });
         }
 
-        const files = torrent.files.map((f, i) => ({
-            index: i,
-            name: f.name,
-            size: f.length,
-            type: isVideo(f.name) ? 'video' : isImage(f.name) ? 'image' : isSubtitle(f.name) ? 'subtitle' : 'other'
-        }));
+        const meta = activeTorrents.get(torrent.infoHash);
+        const files = formatFilesResponse(torrent, meta);
 
         res.json({
             infoHash: torrent.infoHash,
@@ -501,6 +553,18 @@ app.get('/search/stream/:query', async (req, res) => {
         if (!file) {
             return res.status(404).json({ error: 'File not found' });
         }
+
+        // Auto-select this file for download
+        const meta = activeTorrents.get(torrent.infoHash);
+        if (meta) {
+            meta.selectedFiles = meta.selectedFiles || new Set();
+            meta.selectedFiles.add(fileIndex);
+            saveActiveStreamsToDisk();
+        }
+        if (torrent.paused) {
+            torrent.resume();
+        }
+        file.select();
 
         const range = req.headers.range;
         const mimeType = getMimeType(file.name);
@@ -768,27 +832,324 @@ app.get('/search/stream/:query', async (req, res) => {
         }
     });
 
+    // Pause all files download (deselect all pieces)
+    app.post('/api/stream/:infoHash/files/pause-all', async (req, res) => {
+        const torrent = await client.get(req.params.infoHash);
+        if (!torrent) return res.status(404).json({ error: 'Torrent not found' });
+        try {
+            if (torrent.pieces && torrent.pieces.length > 0) {
+                torrent.deselect(0, torrent.pieces.length - 1);
+            }
+            if (torrent.files) {
+                torrent.files.forEach(f => f.deselect());
+            }
+            const meta = activeTorrents.get(torrent.infoHash);
+            if (meta) {
+                meta.selectedFiles = meta.selectedFiles || new Set();
+                meta.selectedFiles.clear();
+                saveActiveStreamsToDisk();
+            }
+            res.json({ message: 'All file downloads paused', count: torrent.files ? torrent.files.length : 0 });
+        } catch (err) {
+            res.status(500).json({ error: err.message });
+        }
+    });
+
+    // Resume all files download (select all pieces)
+    app.post('/api/stream/:infoHash/files/resume-all', async (req, res) => {
+        const torrent = await client.get(req.params.infoHash);
+        if (!torrent) return res.status(404).json({ error: 'Torrent not found' });
+        try {
+            if (torrent.paused) {
+                torrent.resume();
+            }
+            if (torrent.pieces && torrent.pieces.length > 0) {
+                torrent.select(0, torrent.pieces.length - 1);
+            }
+            const meta = activeTorrents.get(torrent.infoHash);
+            if (meta) {
+                meta.selectedFiles = meta.selectedFiles || new Set();
+                if (torrent.files) {
+                    torrent.files.forEach((f, i) => {
+                        f.select();
+                        meta.selectedFiles.add(i);
+                    });
+                }
+                saveActiveStreamsToDisk();
+            }
+            res.json({ message: 'All file downloads resumed', count: torrent.files ? torrent.files.length : 0 });
+        } catch (err) {
+            res.status(500).json({ error: err.message });
+        }
+    });
+
+    // Select a specific file to download
+    app.post('/api/stream/:infoHash/files/:fileIndex/select', async (req, res) => {
+        const torrent = await client.get(req.params.infoHash);
+        if (!torrent) return res.status(404).json({ error: 'Torrent not found' });
+        const fileIndex = parseInt(req.params.fileIndex);
+        const file = torrent.files && torrent.files[fileIndex];
+        if (!file) return res.status(404).json({ error: 'File not found' });
+
+        try {
+            if (torrent.paused) {
+                torrent.resume();
+            }
+            file.select();
+            const meta = activeTorrents.get(torrent.infoHash);
+            if (meta) {
+                meta.selectedFiles = meta.selectedFiles || new Set();
+                meta.selectedFiles.add(fileIndex);
+                saveActiveStreamsToDisk();
+            }
+            res.json({ message: 'File selected for download', fileIndex });
+        } catch (err) {
+            res.status(500).json({ error: err.message });
+        }
+    });
+
+    // Deselect a specific file from downloading
+    app.post('/api/stream/:infoHash/files/:fileIndex/deselect', async (req, res) => {
+        const torrent = await client.get(req.params.infoHash);
+        if (!torrent) return res.status(404).json({ error: 'Torrent not found' });
+        const fileIndex = parseInt(req.params.fileIndex);
+        const file = torrent.files && torrent.files[fileIndex];
+        if (!file) return res.status(404).json({ error: 'File not found' });
+
+        try {
+            file.deselect();
+            const meta = activeTorrents.get(torrent.infoHash);
+            if (meta) {
+                meta.selectedFiles = meta.selectedFiles || new Set();
+                meta.selectedFiles.delete(fileIndex);
+                saveActiveStreamsToDisk();
+            }
+            res.json({ message: 'File paused from download', fileIndex });
+        } catch (err) {
+            res.status(500).json({ error: err.message });
+        }
+    });
+
+    // Select only this specific file (pause/deselect all others)
+    app.post('/api/stream/:infoHash/files/:fileIndex/select-only', async (req, res) => {
+        const torrent = await client.get(req.params.infoHash);
+        if (!torrent) return res.status(404).json({ error: 'Torrent not found' });
+        const fileIndex = parseInt(req.params.fileIndex);
+        const file = torrent.files && torrent.files[fileIndex];
+        if (!file) return res.status(404).json({ error: 'File not found' });
+
+        try {
+            if (torrent.pieces && torrent.pieces.length > 0) {
+                torrent.deselect(0, torrent.pieces.length - 1);
+            }
+            if (torrent.files) {
+                torrent.files.forEach(f => f.deselect());
+            }
+            if (torrent.paused) {
+                torrent.resume();
+            }
+            file.select();
+
+            const meta = activeTorrents.get(torrent.infoHash);
+            if (meta) {
+                meta.selectedFiles = meta.selectedFiles || new Set();
+                meta.selectedFiles.clear();
+                meta.selectedFiles.add(fileIndex);
+                saveActiveStreamsToDisk();
+            }
+            res.json({ message: 'Only file selected for download/streaming', fileIndex });
+        } catch (err) {
+            res.status(500).json({ error: err.message });
+        }
+    });
+
+    // Batch select or deselect files (e.g. for an entire folder/season)
+    app.post('/api/stream/:infoHash/files/batch', async (req, res) => {
+        const torrent = await client.get(req.params.infoHash);
+        if (!torrent) return res.status(404).json({ error: 'Torrent not found' });
+        const { action, indices } = req.body;
+        if (!Array.isArray(indices)) return res.status(400).json({ error: 'indices array required' });
+
+        try {
+            const meta = activeTorrents.get(torrent.infoHash);
+            if (meta) meta.selectedFiles = meta.selectedFiles || new Set();
+
+            if (action === 'select') {
+                if (torrent.paused) torrent.resume();
+                indices.forEach(idx => {
+                    const f = torrent.files && torrent.files[idx];
+                    if (f) {
+                        f.select();
+                        if (meta) meta.selectedFiles.add(idx);
+                    }
+                });
+            } else if (action === 'deselect') {
+                indices.forEach(idx => {
+                    const f = torrent.files && torrent.files[idx];
+                    if (f) {
+                        f.deselect();
+                        if (meta) meta.selectedFiles.delete(idx);
+                    }
+                });
+            }
+            saveActiveStreamsToDisk();
+            res.json({ message: `Batch ${action} completed`, count: indices.length });
+        } catch (err) {
+            res.status(500).json({ error: err.message });
+        }
+    });
+
+    // Helper function to clear downloaded content of an individual file from disk & memory
+    function clearSingleFileContent(torrent, meta, fileIndex) {
+        const file = torrent.files && torrent.files[fileIndex];
+        if (!file) return { success: false, error: 'File not found' };
+
+        try {
+            // 1. Delete or truncate file on disk to reclaim storage FIRST
+            const candidatePaths = [
+                torrent.path ? path.join(torrent.path, file.path) : null,
+                torrent.path ? path.join(torrent.path, file.name) : null,
+                file.path
+            ].filter(Boolean);
+
+            let deletedOnDisk = false;
+            for (const p of candidatePaths) {
+                if (fs.existsSync(p)) {
+                    try {
+                        fs.unlinkSync(p);
+                        deletedOnDisk = true;
+                        console.log(`[CLEAR CONTENT] Deleted file from disk: ${p}`);
+                        break;
+                    } catch (unlinkErr) {
+                        try {
+                            fs.truncateSync(p, 0);
+                            deletedOnDisk = true;
+                            console.log(`[CLEAR CONTENT] Truncated file to 0 bytes: ${p}`);
+                            break;
+                        } catch (trErr) {
+                            console.warn(`[CLEAR CONTENT] Could not delete/truncate ${p}:`, trErr.message);
+                        }
+                    }
+                }
+            }
+
+            // 2. Deselect file first
+            try { file.deselect(); } catch (_) {}
+            if (torrent.deselect && typeof file._startPiece === 'number' && typeof file._endPiece === 'number') {
+                try { torrent.deselect(file._startPiece, file._endPiece, false); } catch (_) {}
+            }
+
+            // 3. Mark pieces unverified in WebTorrent without leaving null pieces in torrent.pieces
+            if (torrent.pieces && typeof file._startPiece === 'number' && typeof file._endPiece === 'number') {
+                for (let p = file._startPiece; p <= file._endPiece; p++) {
+                    try {
+                        if (typeof torrent._markUnverified === 'function') {
+                            torrent._markUnverified(p);
+                        } else {
+                            if (torrent.bitfield) torrent.bitfield.set(p, false);
+                            const len = (p === torrent.pieces.length - 1) ? torrent.lastPieceLength : torrent.pieceLength;
+                            torrent.pieces[p] = PieceClass ? new PieceClass(len) : { length: len, missing: len };
+                        }
+                    } catch (err) {
+                        if (torrent.bitfield) {
+                            try { torrent.bitfield.set(p, false); } catch (_) {}
+                        }
+                        const len = (p === torrent.pieces.length - 1) ? torrent.lastPieceLength : torrent.pieceLength;
+                        torrent.pieces[p] = PieceClass ? new PieceClass(len) : { length: len, missing: len };
+                    }
+                }
+            }
+
+            // 4. Deselect again (in case _markUnverified marked it selected)
+            try { file.deselect(); } catch (_) {}
+            if (torrent.deselect && typeof file._startPiece === 'number' && typeof file._endPiece === 'number') {
+                try { torrent.deselect(file._startPiece, file._endPiece, false); } catch (_) {}
+            }
+
+            // 5. Ensure overall piece integrity
+            ensureTorrentPiecesIntegrity(torrent);
+
+            // 6. Reset progress and downloaded counters
+            file.downloaded = 0;
+            file.progress = 0;
+            file.done = false;
+
+            // 7. Update metadata tracking
+            if (meta && meta.selectedFiles) {
+                meta.selectedFiles.delete(fileIndex);
+            }
+
+            return { success: true, fileIndex, deletedOnDisk };
+        } catch (err) {
+            console.error(`[CLEAR CONTENT ERROR] File ${fileIndex}:`, err.message);
+            return { success: false, error: err.message };
+        }
+    }
+
+    // Clear content of a specific file (e.g. watched episode) to reclaim disk space
+    app.post('/api/stream/:infoHash/files/:fileIndex/clear', async (req, res) => {
+        const torrent = await client.get(req.params.infoHash);
+        if (!torrent) return res.status(404).json({ error: 'Torrent not found' });
+        const fileIndex = parseInt(req.params.fileIndex);
+        const meta = activeTorrents.get(torrent.infoHash);
+        const result = clearSingleFileContent(torrent, meta, fileIndex);
+        if (!result.success) return res.status(500).json({ error: result.error });
+        saveActiveStreamsToDisk();
+        res.json({ message: 'Episode content cleared successfully', fileIndex, result });
+    });
+
+    // Batch clear content for multiple files (e.g. all watched episodes)
+    app.post('/api/stream/:infoHash/files/clear-batch', async (req, res) => {
+        const torrent = await client.get(req.params.infoHash);
+        if (!torrent) return res.status(404).json({ error: 'Torrent not found' });
+        const { indices } = req.body;
+        if (!Array.isArray(indices)) return res.status(400).json({ error: 'indices array required' });
+        const meta = activeTorrents.get(torrent.infoHash);
+        const results = indices.map(idx => clearSingleFileContent(torrent, meta, idx));
+        saveActiveStreamsToDisk();
+        res.json({ message: `Cleared content for ${indices.length} files`, results });
+    });
+
     // Get stats for a torrent
     app.get('/api/stream/:infoHash/stats', async (req, res) => {
-        console.log(`[STATS] Querying stats for: ${req.params.infoHash}`);
         const torrent = await client.get(req.params.infoHash);
         if (!torrent) {
-            console.log(`[STATS] Torrent not found for: ${req.params.infoHash}`);
             return res.status(404).json({ error: 'Torrent not found' });
         }
 
-        console.log(`[STATS] Torrent found! Name: ${torrent.name}, progress: ${torrent.progress}`);
+        ensureTorrentPiecesIntegrity(torrent);
+
+        const meta = activeTorrents.get(torrent.infoHash);
+        const selectedSet = meta?.selectedFiles || new Set();
+        const filesStats = (torrent.files || []).map((f, i) => {
+            let progress = 0;
+            let downloaded = 0;
+            try { progress = f.progress || 0; } catch (_) {}
+            try { downloaded = f.downloaded || 0; } catch (_) {}
+            return {
+                index: i,
+                progress,
+                downloaded,
+                selected: selectedSet.has(i)
+            };
+        });
+
+        let torrentProgress = 0;
+        let torrentDownloaded = 0;
+        try { torrentProgress = torrent.progress || 0; } catch (_) {}
+        try { torrentDownloaded = torrent.downloaded || 0; } catch (_) {}
 
         res.json({
             infoHash: torrent.infoHash,
             name: torrent.name,
-            progress: torrent.progress,
-            downloadSpeed: torrent.downloadSpeed,
-            uploadSpeed: torrent.uploadSpeed,
-            numPeers: torrent.numPeers,
-            length: torrent.length,
-            downloaded: torrent.downloaded,
-            paused: torrent.paused
+            progress: torrentProgress,
+            downloadSpeed: torrent.downloadSpeed || 0,
+            uploadSpeed: torrent.uploadSpeed || 0,
+            numPeers: torrent.numPeers || 0,
+            length: torrent.length || 0,
+            downloaded: torrentDownloaded,
+            paused: torrent.paused,
+            files: filesStats
         });
     });
 
