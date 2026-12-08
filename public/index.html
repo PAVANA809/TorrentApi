@@ -60,20 +60,44 @@
                 </div>
                 <div id="search-log-output"></div>
             </div>
-            <!-- Sort controls for Search Results -->
-            <div id="search-sort-container" class="glass-card" style="margin-bottom: 16px; padding: 12px 20px; display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
-                <span style="font-size: 0.9rem; color: var(--text-secondary); font-weight: 500;">Sort Results:</span>
-                <div style="display: flex; gap: 8px;">
-                    <button class="tab-btn active" id="sort-btn-seeds" style="padding: 6px 14px; font-size: 0.85rem; border-radius: 16px;" onclick="sortSearchResults('seeds')">🌱 Seeds</button>
-                    <button class="tab-btn" id="sort-btn-peers" style="padding: 6px 14px; font-size: 0.85rem; border-radius: 16px;" onclick="sortSearchResults('peers')">🔻 Peers</button>
-                    <button class="tab-btn" id="sort-btn-size" style="padding: 6px 14px; font-size: 0.85rem; border-radius: 16px;" onclick="sortSearchResults('size')">📦 Size</button>
-                    <button class="tab-btn" id="sort-btn-name" style="padding: 6px 14px; font-size: 0.85rem; border-radius: 16px;" onclick="sortSearchResults('name')">🔤 Name</button>
+            <!-- Sort, filter, and page size controls for Search Results -->
+            <div id="search-sort-container" class="glass-card search-controls-bar" style="display: none;">
+                <div class="search-sort-group">
+                    <span class="search-controls-label">Sort:</span>
+                    <div class="search-sort-buttons">
+                        <button class="tab-btn active" id="sort-btn-seeds" onclick="sortSearchResults('seeds')">🌱 Seeds ↓</button>
+                        <button class="tab-btn" id="sort-btn-peers" onclick="sortSearchResults('peers')">🔻 Peers</button>
+                        <button class="tab-btn" id="sort-btn-size" onclick="sortSearchResults('size')">📦 Size</button>
+                        <button class="tab-btn" id="sort-btn-name" onclick="sortSearchResults('name')">🔤 Name</button>
+                    </div>
+                </div>
+                <div class="search-filter-group">
+                    <div class="search-files-box results-filter-box">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" id="resultsFilterInput" placeholder="Filter results..." oninput="onResultsFilterChange(this.value)">
+                        <button class="clear-search-btn" id="clearResultsFilterBtn" onclick="clearResultsFilter()" style="display:none;">✕</button>
+                    </div>
+                    <select id="resultsPageSizeSelect" class="file-sort-select" onchange="changeSearchPageSize(this.value)" title="Results per page">
+                        <option value="10">10 / page</option>
+                        <option value="20" selected>20 / page</option>
+                        <option value="50">50 / page</option>
+                        <option value="100">100 / page</option>
+                    </select>
                 </div>
             </div>
+
+            <!-- Provider Filter Bar -->
+            <div id="provider-filter-bar" class="provider-filter-bar" style="display: none;"></div>
+
+            <!-- Top Pagination / Summary Bar -->
+            <div id="search-pagination-top" class="pagination-bar pagination-top" style="display: none;"></div>
             
             <div id="results">
                 <div class="no-data">Use the search box above to find torrents from enabled providers.</div>
             </div>
+
+            <!-- Bottom Pagination Bar -->
+            <div id="search-pagination-bottom" class="pagination-bar pagination-bottom" style="display: none;"></div>
         </div>
 
         <!-- STREAM TAB -->

@@ -60,11 +60,13 @@ function formatBytes(bytes) {
 }
 
 function parseSizeToBytes(sizeStr) {
+    if (typeof sizeStr === 'number' && !Number.isNaN(sizeStr)) return sizeStr;
     if (!sizeStr) return 0;
-    const clean = sizeStr.trim();
+    const clean = String(sizeStr).replace(/,/g, '').trim();
     const match = clean.match(/^([0-9.]+)\s*([A-Za-z]+)?$/);
     if (!match) return 0;
     const value = parseFloat(match[1]);
+    if (Number.isNaN(value)) return 0;
     const unit = (match[2] || 'B').toUpperCase().charAt(0);
     const multipliers = {
         'B': 1,
