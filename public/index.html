@@ -206,122 +206,16 @@
                     <div class="glass-card player-card" id="playerCard" style="display: none;">
                         <div class="player-header">
                             <h4 id="playerTitle">Now Playing</h4>
-                            <button class="icon-btn" onclick="closePlayer()" title="Close Player">✕</button>
+                            <div style="display: flex; gap: 8px; align-items: center;">
+                                <button class="inplayer-sub-btn-header" id="headerSubBtn" onclick="toggleInplayerSubModal(event)" title="Subtitles & Appearance">
+                                    💬 Subtitles <span class="inplayer-badge" id="headerSubBadge">OFF</span>
+                                </button>
+                                <button class="icon-btn" onclick="togglePlayerFullscreen()" title="Fullscreen Player">⛶</button>
+                                <button class="icon-btn" onclick="closePlayer()" title="Close Player">✕</button>
+                            </div>
                         </div>
                         <div class="player-container" id="playerContainer">
-                            <!-- Injected dynamically -->
-                        </div>
-                        <!-- Subtitle Panel (Netflix-style) -->
-                        <div id="subtitlePanel" style="display:none;">
-                            <div class="nf-subtitle-panel">
-                                <!-- Header -->
-                                <div class="nf-sub-header">
-                                    <div class="nf-sub-header-left">
-                                        <span style="font-size:1.1rem;">💬</span>
-                                        <span class="nf-sub-header-title">Subtitles</span>
-                                        <span class="nf-sub-active-badge" id="nfSubActiveBadge">ON</span>
-                                    </div>
-                                    <button class="nf-sub-off-btn" onclick="disableSubtitles()">Turn Off</button>
-                                </div>
-
-                                <!-- Source tabs -->
-                                <div class="nf-sub-sources">
-                                    <button class="nf-sub-src-btn active" onclick="switchSubTab('torrent')">From Video</button>
-                                    <button class="nf-sub-src-btn" onclick="switchSubTab('upload')">Upload File</button>
-                                    <button class="nf-sub-src-btn" onclick="switchSubTab('url')">From URL</button>
-                                </div>
-
-                                <!-- Torrent / embedded pane -->
-                                <div class="nf-sub-src-pane active" id="subpane-torrent">
-                                    <div class="nf-sub-list" id="torrentSubtitleList">
-                                        <div class="nf-sub-loading">
-                                            <div class="nf-mini-spinner"></div>
-                                            Detecting subtitle tracks...
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Upload pane -->
-                                <div class="nf-sub-src-pane" id="subpane-upload">
-                                    <label class="nf-upload-zone" for="subtitleFileInput">
-                                        <div class="nf-upload-icon">📂</div>
-                                        <div class="nf-upload-text">Click to choose a subtitle file</div>
-                                        <div class="nf-upload-sub">.srt &nbsp;·&nbsp; .vtt &nbsp;·&nbsp; .ass &nbsp;·&nbsp; .ssa</div>
-                                    </label>
-                                    <input type="file" id="subtitleFileInput" accept=".srt,.vtt,.ass,.ssa,.sub" style="display:none;" onchange="loadLocalSubtitle(this)">
-                                    <div id="localSubtitleStatus" class="nf-upload-status"></div>
-                                </div>
-
-                                <!-- URL pane -->
-                                <div class="nf-sub-src-pane" id="subpane-url">
-                                    <div class="nf-url-row">
-                                        <input type="text" id="subtitleUrlInput" placeholder="https://example.com/subtitle.vtt">
-                                        <button class="primary" onclick="loadSubtitleFromUrl()">Load</button>
-                                    </div>
-                                    <p class="nf-url-hint">URL must be on the same server or allow CORS.</p>
-                                </div>
-
-                                <!-- Appearance Section -->
-                                <div class="nf-appearance-toggle" onclick="toggleAppearancePanel()">
-                                    <div class="nf-appearance-toggle-left">
-                                        <span>🎨</span>
-                                        <span>Subtitle Appearance</span>
-                                    </div>
-                                    <span class="nf-chevron" id="nfChevron">▼</span>
-                                </div>
-                                <div class="nf-appearance-body" id="nfAppearanceBody">
-                                    <!-- Font Size -->
-                                    <div class="nf-ap-row">
-                                        <span class="nf-ap-label">Font Size</span>
-                                        <div class="nf-ap-controls">
-                                            <button class="nf-option" onclick="setSubStyle('size','75%')">S</button>
-                                            <button class="nf-option active" onclick="setSubStyle('size','100%')">M</button>
-                                            <button class="nf-option" onclick="setSubStyle('size','150%')">L</button>
-                                            <button class="nf-option" onclick="setSubStyle('size','200%')">XL</button>
-                                        </div>
-                                    </div>
-                                    <!-- Font Color -->
-                                    <div class="nf-ap-row">
-                                        <span class="nf-ap-label">Font Color</span>
-                                        <div class="nf-ap-controls">
-                                            <button class="nf-color-swatch active" style="background:#ffffff" onclick="setSubStyle('color','#ffffff')" title="White"></button>
-                                            <button class="nf-color-swatch" style="background:#fde047" onclick="setSubStyle('color','#fde047')" title="Yellow"></button>
-                                            <button class="nf-color-swatch" style="background:#86efac" onclick="setSubStyle('color','#86efac')" title="Green"></button>
-                                            <button class="nf-color-swatch" style="background:#67e8f9" onclick="setSubStyle('color','#67e8f9')" title="Cyan"></button>
-                                            <button class="nf-color-swatch" style="background:#93c5fd" onclick="setSubStyle('color','#93c5fd')" title="Blue"></button>
-                                            <button class="nf-color-swatch" style="background:#f9a8d4" onclick="setSubStyle('color','#f9a8d4')" title="Pink"></button>
-                                        </div>
-                                    </div>
-                                    <!-- Text Style -->
-                                    <div class="nf-ap-row">
-                                        <span class="nf-ap-label">Text Style</span>
-                                        <div class="nf-ap-controls">
-                                            <button class="nf-option" onclick="setSubStyle('textStyle','none')">None</button>
-                                            <button class="nf-option active" onclick="setSubStyle('textStyle','shadow')">Shadow</button>
-                                            <button class="nf-option" onclick="setSubStyle('textStyle','outline')">Outline</button>
-                                            <button class="nf-option" onclick="setSubStyle('textStyle','raised')">Raised</button>
-                                        </div>
-                                    </div>
-                                    <!-- Background -->
-                                    <div class="nf-ap-row">
-                                        <span class="nf-ap-label">Background</span>
-                                        <div class="nf-ap-controls">
-                                            <button class="nf-option" onclick="setSubStyle('bg','none')">None</button>
-                                            <button class="nf-option active" onclick="setSubStyle('bg','semi')">Dark</button>
-                                            <button class="nf-option" onclick="setSubStyle('bg','solid')">Black</button>
-                                        </div>
-                                    </div>
-                                    <!-- Font Family -->
-                                    <div class="nf-ap-row">
-                                        <span class="nf-ap-label">Font</span>
-                                        <div class="nf-ap-controls">
-                                            <button class="nf-option active" onclick="setSubStyle('font','Inter, sans-serif')">Sans</button>
-                                            <button class="nf-option" onclick="setSubStyle('font','Georgia, serif')">Serif</button>
-                                            <button class="nf-option" onclick="setSubStyle('font','monospace')">Mono</button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                            <!-- Injected dynamically with in-player controls -->
                         </div>
                     </div>
 

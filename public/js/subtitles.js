@@ -110,25 +110,52 @@
         applySubtitleStyles();
         syncSubtitleAppearanceUI();
 
+        function updateInplayerPreview() {
+            const preview = document.getElementById('inplayerPreviewText');
+            if (!preview) return;
+            
+            let textShadow = 'none';
+            if (subStyle.textStyle === 'shadow') textShadow = '1px 1px 4px rgba(0,0,0,0.9), 0 0 8px rgba(0,0,0,0.7)';
+            else if (subStyle.textStyle === 'outline') textShadow = '-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000';
+            else if (subStyle.textStyle === 'raised') textShadow = '1px 1px 0 #000, 2px 2px 0 rgba(0,0,0,0.5)';
+
+            let bg = 'transparent';
+            if (subStyle.bg === 'semi') bg = 'rgba(0,0,0,0.75)';
+            else if (subStyle.bg === 'solid') bg = '#000000';
+
+            preview.style.fontSize = subStyle.size;
+            preview.style.color = subStyle.color;
+            preview.style.fontFamily = subStyle.font;
+            preview.style.background = bg;
+            preview.style.textShadow = textShadow;
+        }
+
         function syncSubtitleAppearanceUI() {
-            if (!document.getElementById('nfAppearanceBody')) return;
-            // Sync Color swatches
+            // Sync Color swatches in player modal & legacy
             document.querySelectorAll('.nf-color-swatch').forEach(btn => {
-                btn.classList.toggle('active', btn.title.toLowerCase() === getColorName(subStyle.color));
+                const color = btn.getAttribute('data-color') || '';
+                btn.classList.toggle('active', color.toLowerCase() === subStyle.color.toLowerCase() || btn.title.toLowerCase() === getColorName(subStyle.color));
             });
             // Sync Option pills
             document.querySelectorAll('.nf-option').forEach(btn => {
-                const oc = btn.getAttribute('onclick') || '';
-                if (oc.includes("'size'")) {
-                    btn.classList.toggle('active', oc.includes(`'${subStyle.size}'`));
-                } else if (oc.includes("'textStyle'")) {
-                    btn.classList.toggle('active', oc.includes(`'${subStyle.textStyle}'`));
-                } else if (oc.includes("'bg'")) {
-                    btn.classList.toggle('active', oc.includes(`'${subStyle.bg}'`));
-                } else if (oc.includes("'font'")) {
-                    btn.classList.toggle('active', oc.includes(`'${subStyle.font}'`));
+                const type = btn.getAttribute('data-type');
+                const val = btn.getAttribute('data-val');
+                if (type && val) {
+                    btn.classList.toggle('active', subStyle[type] === val);
+                } else {
+                    const oc = btn.getAttribute('onclick') || '';
+                    if (oc.includes("'size'")) {
+                        btn.classList.toggle('active', oc.includes(`'${subStyle.size}'`));
+                    } else if (oc.includes("'textStyle'")) {
+                        btn.classList.toggle('active', oc.includes(`'${subStyle.textStyle}'`));
+                    } else if (oc.includes("'bg'")) {
+                        btn.classList.toggle('active', oc.includes(`'${subStyle.bg}'`));
+                    } else if (oc.includes("'font'")) {
+                        btn.classList.toggle('active', oc.includes(`'${subStyle.font}'`));
+                    }
                 }
             });
+            updateInplayerPreview();
         }
 
         function setSubStyle(key, value) {
@@ -139,6 +166,7 @@
 
             syncSubtitleAppearanceUI();
             applySubtitleStyles();
+            showToast(`Subtitle style updated: ${key} = ${value}`, 'info');
         }
 
         function getColorName(hex) {
@@ -157,10 +185,12 @@
 
         function toggleAppearancePanel() {
             const body = document.getElementById('nfAppearanceBody');
-            const chevron = document.getElementById('nfChevron');
-            const isOpen = body.classList.toggle('open');
-            chevron.classList.toggle('open', isOpen);
-            if (isOpen) syncSubtitleAppearanceUI();
+            if (body) {
+                const chevron = document.getElementById('nfChevron');
+                const isOpen = body.classList.toggle('open');
+                if (chevron) chevron.classList.toggle('open', isOpen);
+                if (isOpen) syncSubtitleAppearanceUI();
+            }
         }
 
         // ==================== WATCHED EPISODES & CLEAR CONTENT ====================
@@ -289,60 +319,124 @@
             renderSubtitlePanel(window._torrentSubtitleFiles, window._embeddedSubtitleTracks || []);
         }
 
+        // ==================== IN-PLAYER MODAL & TABS ====================
+
+        let activeTrackDomId = null;
+
+        function toggleInplayerSubModal(event) {
+            if (event) event.stopPropagation();
+            const modal = document.getElementById('inplayerSubModal');
+            if (!modal) return;
+            const isOpen = modal.classList.toggle('open');
+            if (isOpen) {
+                syncSubtitleAppearanceUI();
+                updateInplayerPreview();
+            }
+        }
+
+        function closeInplayerSubModal() {
+            const modal = document.getElementById('inplayerSubModal');
+            if (modal) modal.classList.remove('open');
+        }
+
+        function switchInplayerTab(tab) {
+            const tabs = ['tracks', 'appearance', 'custom'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tabBtn${t.charAt(0).toUpperCase() + t.slice(1)}`);
+                const pane = document.getElementById(`inplayerPane${t.charAt(0).toUpperCase() + t.slice(1)}`);
+                if (btn) btn.classList.toggle('active', t === tab);
+                if (pane) pane.classList.toggle('active', t === tab);
+            });
+            if (tab === 'appearance') {
+                syncSubtitleAppearanceUI();
+                updateInplayerPreview();
+            }
+        }
+
         function renderSubtitlePanel(fileSubtitles, embeddedTracks) {
-            const listEl = document.getElementById('torrentSubtitleList');
+            const listEl = document.getElementById('inplayerTrackList');
+            if (!listEl) return;
+
             let html = '';
 
-            // Embedded tracks section
+            // 1. Off option (always available at the top)
+            const isOffActive = !currentSubtitleUrl;
+            html += `
+                <div class="inplayer-track-item ${isOffActive ? 'active' : ''}" id="inplayer-track-off" onclick="disableSubtitles()">
+                    <span class="inplayer-track-check">✓</span>
+                    <span class="inplayer-track-title">Off (No Subtitles)</span>
+                    <span class="inplayer-track-badge">OFF</span>
+                </div>
+            `;
+
+            // 2. Embedded tracks in video
             if (embeddedTracks && embeddedTracks.length > 0) {
-                html += `<div class="nf-sub-section-label">Embedded in Video</div>`;
+                html += `<div class="nf-sub-section-label" style="margin-top: 10px; margin-bottom: 6px; font-size: 0.72rem; color: rgba(255,255,255,0.4); text-transform: uppercase; letter-spacing: 0.05em;">Embedded in Video</div>`;
                 html += embeddedTracks.map(t => {
                     const name = langName(t.lang) || t.title || `Track ${t.trackIndex + 1}`;
-                    const sdh = t.title && /SDH|CC|Hearing/i.test(t.title) ? ' <span style="font-size:0.65rem;color:rgba(255,255,255,0.3);">[SDH]</span>' : '';
+                    const sdh = t.title && /SDH|CC|Hearing/i.test(t.title) ? ' <span style="font-size:0.65rem;color:rgba(255,255,255,0.4);">[SDH]</span>' : '';
                     const langCode = (t.lang || t.codec || '').toUpperCase().slice(0, 4);
+                    const itemId = `inplayer-sub-emb-${t.trackIndex}`;
+                    const isActive = activeTrackDomId === itemId;
                     return `
-                        <div class="nf-track-item" id="sub-emb-${t.trackIndex}" onclick="selectEmbeddedSubtitle(${t.trackIndex}, '${escapeHtml(name)}')" title="${escapeHtml(t.label)} (${t.codec})">
-                            <span class="nf-track-check">✓</span>
-                            <span class="nf-track-name">${escapeHtml(name)}${sdh}</span>
-                            <span class="nf-track-lang">${langCode}</span>
+                        <div class="inplayer-track-item ${isActive ? 'active' : ''}" id="${itemId}" onclick="selectEmbeddedSubtitle(${t.trackIndex}, '${escapeHtml(name)}')" title="${escapeHtml(t.label || name)} (${t.codec})">
+                            <span class="inplayer-track-check">✓</span>
+                            <span class="inplayer-track-title">${escapeHtml(name)}${sdh}</span>
+                            <span class="inplayer-track-badge">${langCode}</span>
                         </div>`;
                 }).join('');
             }
 
-            // File-based subtitles section
+            // 3. Separate file-based subtitles in torrent
             if (fileSubtitles && fileSubtitles.length > 0) {
-                if (html) html += `<div class="nf-sub-divider"></div>`;
-                html += `<div class="nf-sub-section-label">Subtitle Files</div>`;
+                html += `<div class="nf-sub-section-label" style="margin-top: 10px; margin-bottom: 6px; font-size: 0.72rem; color: rgba(255,255,255,0.4); text-transform: uppercase; letter-spacing: 0.05em;">Subtitle Files</div>`;
                 html += fileSubtitles.map(f => {
                     const ext = f.name.slice(f.name.lastIndexOf('.')).toUpperCase();
                     const displayName = f.name.replace(/\.[^.]+$/, '').replace(/[_.]/g, ' ');
+                    const itemId = `inplayer-sub-track-${f.index}`;
+                    const isActive = activeTrackDomId === itemId;
                     return `
-                        <div class="nf-track-item" id="sub-track-${f.index}" onclick="selectTorrentSubtitle(${f.index}, '${escapeHtml(f.name)}')" title="${escapeHtml(f.name)}">
-                            <span class="nf-track-check">✓</span>
-                            <span class="nf-track-name">${escapeHtml(displayName)}</span>
-                            <span class="nf-track-lang">${ext}</span>
+                        <div class="inplayer-track-item ${isActive ? 'active' : ''}" id="${itemId}" onclick="selectTorrentSubtitle(${f.index}, '${escapeHtml(f.name)}')" title="${escapeHtml(f.name)}">
+                            <span class="inplayer-track-check">✓</span>
+                            <span class="inplayer-track-title">${escapeHtml(displayName)}</span>
+                            <span class="inplayer-track-badge">${ext}</span>
                         </div>`;
                 }).join('');
             }
 
-            if (!html) {
-                html = `<div class="nf-sub-empty">No subtitle tracks found in this video.</div>`;
-            }
             listEl.innerHTML = html;
         }
 
-        function markTrackActive(id) {
-            document.querySelectorAll('.nf-track-item').forEach(el => el.classList.remove('active'));
+        function markTrackActive(id, label) {
+            activeTrackDomId = id;
+            document.querySelectorAll('.inplayer-track-item').forEach(el => el.classList.remove('active'));
             const item = document.getElementById(id);
             if (item) item.classList.add('active');
-            // Show ON badge
-            document.getElementById('nfSubActiveBadge').classList.add('visible');
+
+            const badgeText = label ? label.slice(0, 4).toUpperCase() : 'ON';
+
+            const headerBadge = document.getElementById('headerSubBadge');
+            if (headerBadge) {
+                headerBadge.textContent = badgeText;
+                headerBadge.classList.add('active');
+            }
+            const headerBtn = document.getElementById('headerSubBtn');
+            if (headerBtn) headerBtn.classList.add('active');
+
+            const inplayerBadge = document.getElementById('inplayerSubBadge');
+            if (inplayerBadge) {
+                inplayerBadge.textContent = badgeText;
+                inplayerBadge.classList.add('active');
+            }
+            const inplayerBtn = document.getElementById('inplayerSubBtn');
+            if (inplayerBtn) inplayerBtn.classList.add('active');
         }
 
         function selectTorrentSubtitle(fileIndex, name) {
             const url = `/api/stream/${currentInfoHash}/subtitle/${fileIndex}`;
             currentSubtitleUrl = url;
-            markTrackActive(`sub-track-${fileIndex}`);
+            const shortName = name.replace(/\.[^.]+$/, '').slice(0, 4);
+            markTrackActive(`inplayer-sub-track-${fileIndex}`, shortName);
             addSubtitleTrack(url);
             showToast(`Subtitle: ${name}`, 'success');
         }
@@ -350,15 +444,17 @@
         function selectEmbeddedSubtitle(trackIndex, label) {
             const url = `/api/stream/${currentInfoHash}/embedded-sub/${activeFileIndex}/${trackIndex}`;
             currentSubtitleUrl = url;
-            markTrackActive(`sub-emb-${trackIndex}`);
+            markTrackActive(`inplayer-sub-emb-${trackIndex}`, label);
             addSubtitleTrack(url);
             showToast(`Subtitle: ${label}`, 'success');
         }
 
         async function probeEmbeddedSubtitles(fileIndex) {
             window._embeddedSubtitleTracks = [];
-            const listEl = document.getElementById('torrentSubtitleList');
-            listEl.innerHTML = `<div class="nf-sub-loading"><div class="nf-mini-spinner"></div>Detecting subtitle tracks…</div>`;
+            const listEl = document.getElementById('inplayerTrackList');
+            if (listEl) {
+                listEl.innerHTML = `<div class="nf-sub-loading"><div class="nf-mini-spinner"></div>Detecting subtitle tracks…</div>`;
+            }
 
             try {
                 const res = await fetch(`/api/stream/${currentInfoHash}/probe-subs/${fileIndex}`);
@@ -399,7 +495,6 @@
 
             // Apply current appearance styles
             applySubtitleStyles();
-            document.getElementById('nfSubActiveBadge').classList.add('visible');
         }
 
         function disableSubtitles() {
@@ -412,12 +507,33 @@
                 URL.revokeObjectURL(currentSubtitleUrl);
             }
             currentSubtitleUrl = null;
-            document.querySelectorAll('.nf-track-item').forEach(el => el.classList.remove('active'));
-            document.getElementById('nfSubActiveBadge').classList.remove('visible');
+            activeTrackDomId = null;
+
+            document.querySelectorAll('.inplayer-track-item').forEach(el => el.classList.remove('active'));
+            const offItem = document.getElementById('inplayer-track-off');
+            if (offItem) offItem.classList.add('active');
+
+            const headerBadge = document.getElementById('headerSubBadge');
+            if (headerBadge) {
+                headerBadge.textContent = 'OFF';
+                headerBadge.classList.remove('active');
+            }
+            const headerBtn = document.getElementById('headerSubBtn');
+            if (headerBtn) headerBtn.classList.remove('active');
+
+            const inplayerBadge = document.getElementById('inplayerSubBadge');
+            if (inplayerBadge) {
+                inplayerBadge.textContent = 'OFF';
+                inplayerBadge.classList.remove('active');
+            }
+            const inplayerBtn = document.getElementById('inplayerSubBtn');
+            if (inplayerBtn) inplayerBtn.classList.remove('active');
+
             const statusEl = document.getElementById('localSubtitleStatus');
-            if (statusEl) { statusEl.className = 'nf-upload-status'; statusEl.textContent = ''; }
-            const urlInput = document.getElementById('subtitleUrlInput');
+            if (statusEl) { statusEl.className = 'nf-upload-status'; statusEl.textContent = ''; statusEl.style.display = 'none'; }
+            const urlInput = document.getElementById('inplayerSubtitleUrlInput');
             if (urlInput) urlInput.value = '';
+
             showToast('Subtitles turned off.', 'info');
         }
 
@@ -427,9 +543,11 @@
 
             const ext = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
             const statusEl = document.getElementById('localSubtitleStatus');
-            statusEl.className = 'nf-upload-status';
-            statusEl.textContent = `Reading ${file.name}…`;
-            statusEl.style.display = 'block';
+            if (statusEl) {
+                statusEl.className = 'nf-upload-status';
+                statusEl.textContent = `Reading ${file.name}…`;
+                statusEl.style.display = 'block';
+            }
 
             const reader = new FileReader();
             reader.onload = (e) => {
@@ -454,35 +572,49 @@
                 const blobUrl = URL.createObjectURL(blob);
                 currentSubtitleUrl = blobUrl;
 
+                markTrackActive(null, 'FILE');
                 addSubtitleTrack(blobUrl);
-                statusEl.textContent = `✅ ${file.name}`;
-                statusEl.className = 'nf-upload-status ok';
+
+                if (statusEl) {
+                    statusEl.textContent = `✅ ${file.name}`;
+                    statusEl.className = 'nf-upload-status ok';
+                }
                 showToast(`Subtitle loaded: ${file.name}`, 'success');
             };
             reader.onerror = () => {
-                statusEl.textContent = '❌ Failed to read file.';
-                statusEl.className = 'nf-upload-status err';
+                if (statusEl) {
+                    statusEl.textContent = '❌ Failed to read file.';
+                    statusEl.className = 'nf-upload-status err';
+                }
             };
             reader.readAsText(file);
         }
 
-        function loadSubtitleFromUrl() {
-            const url = document.getElementById('subtitleUrlInput').value.trim();
+        function loadSubtitleFromInplayerUrl() {
+            const input = document.getElementById('inplayerSubtitleUrlInput');
+            if (!input) return;
+            const url = input.value.trim();
             if (!url) { showToast('Please enter a subtitle URL.', 'warning'); return; }
             if (currentSubtitleUrl && currentSubtitleUrl.startsWith('blob:')) URL.revokeObjectURL(currentSubtitleUrl);
             currentSubtitleUrl = url;
+            markTrackActive(null, 'URL');
             addSubtitleTrack(url);
             showToast('External subtitle URL applied.', 'success');
         }
 
-        function switchSubTab(tab) {
-            document.querySelectorAll('.nf-sub-src-btn').forEach((btn, i) => {
-                const tabs = ['torrent', 'upload', 'url'];
-                btn.classList.toggle('active', tabs[i] === tab);
-            });
-            document.querySelectorAll('.nf-sub-src-pane').forEach(pane => {
-                pane.classList.toggle('active', pane.id === `subpane-${tab}`);
-            });
-        }
+        // Close in-player modal on Escape or clicking outside
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeInplayerSubModal();
+            }
+        });
 
-        // ==================== UTILS ====================
+        document.addEventListener('click', (e) => {
+            const modal = document.getElementById('inplayerSubModal');
+            if (!modal || !modal.classList.contains('open')) return;
+            const subBtn = document.getElementById('inplayerSubBtn');
+            const headerBtn = document.getElementById('headerSubBtn');
+            if (!modal.contains(e.target) && (!subBtn || !subBtn.contains(e.target)) && (!headerBtn || !headerBtn.contains(e.target))) {
+                closeInplayerSubModal();
+            }
+        });
