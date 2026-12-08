@@ -104,6 +104,10 @@ let isTorrentPaused = false;
 
         async function selectActiveTorrent(infoHash, name) {
             if (statsInterval) clearInterval(statsInterval);
+            if (currentInfoHash !== infoHash) {
+                if (typeof closePlayer === 'function') closePlayer();
+                window._torrentSubtitleFiles = [];
+            }
             
             currentInfoHash = infoHash;
             currentMagnet = `magnet:?xt=urn:btih:${infoHash}`;
@@ -178,8 +182,8 @@ let isTorrentPaused = false;
             document.getElementById('flatFilesContainer').style.display = 'none';
             document.getElementById('torrentFilesSummaryBadge').style.display = 'none';
             
-            document.getElementById('playerCard').style.display = 'none';
-            document.getElementById('playerContainer').innerHTML = '';
+            if (typeof closePlayer === 'function') closePlayer();
+            window._torrentSubtitleFiles = [];
             document.getElementById('file-explorer-toolbar').style.display = 'none';
 
             const loadBtn = document.getElementById('loadBtn');
@@ -329,7 +333,13 @@ let isTorrentPaused = false;
                 showToast('Torrent removed from server successfully.', 'success');
                 
                 // Reset page view
+                const removedInfoHash = currentInfoHash;
                 if (statsInterval) clearInterval(statsInterval);
+                if (typeof closePlayer === 'function') closePlayer();
+                if (typeof clearTorrentSavedSubtitles === 'function') {
+                    clearTorrentSavedSubtitles(removedInfoHash);
+                }
+                window._torrentSubtitleFiles = [];
                 currentInfoHash = null;
                 currentMagnet = null;
                 currentFiles = [];
@@ -338,8 +348,6 @@ let isTorrentPaused = false;
                 collapsedFolders.clear();
                 
                 document.getElementById('torrentDetailCard').style.display = 'none';
-                document.getElementById('playerCard').style.display = 'none';
-                document.getElementById('playerContainer').innerHTML = '';
                 document.getElementById('magnetInput').value = '';
                 document.getElementById('file-explorer-toolbar').style.display = 'none';
                 document.getElementById('folderTreeViewContainer').style.display = 'none';

@@ -323,6 +323,171 @@
 
         let activeTrackDomId = null;
 
+        // ==================== PER-MOVIE SUBTITLE PERSISTENCE ====================
+
+        function getMovieSubtitleKey(infoHash = currentInfoHash, fileIndex = activeFileIndex) {
+            if (!infoHash || fileIndex === null || fileIndex === undefined) return null;
+            return `torrent_sub_movie_${infoHash}_${fileIndex}`;
+        }
+
+        function saveMovieSubtitle(payload, infoHash = currentInfoHash, fileIndex = activeFileIndex) {
+            const key = getMovieSubtitleKey(infoHash, fileIndex);
+            if (!key) return;
+            try {
+                localStorage.setItem(key, JSON.stringify({
+                    ...payload,
+                    infoHash,
+                    fileIndex,
+                    savedAt: Date.now()
+                }));
+            } catch (e) {
+                console.warn('Failed to save movie subtitle to localStorage:', e);
+                if (payload && payload.type === 'local' && payload.vttText) {
+                    showToast('Subtitle file is too large for browser storage; active for this session only.', 'warning');
+                }
+            }
+        }
+
+        function loadMovieSubtitle(infoHash = currentInfoHash, fileIndex = activeFileIndex) {
+            const key = getMovieSubtitleKey(infoHash, fileIndex);
+            if (!key) return null;
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                console.warn('Failed to load movie subtitle from localStorage:', e);
+                return null;
+            }
+        }
+
+        function clearMovieSubtitle(infoHash = currentInfoHash, fileIndex = activeFileIndex) {
+            const key = getMovieSubtitleKey(infoHash, fileIndex);
+            if (!key) return;
+            try {
+                localStorage.removeItem(key);
+            } catch (e) {}
+        }
+
+        function clearTorrentSavedSubtitles(infoHash) {
+            if (!infoHash) return;
+            const prefix = `torrent_sub_movie_${infoHash}_`;
+            try {
+                for (let i = localStorage.length - 1; i >= 0; i--) {
+                    const k = localStorage.key(i);
+                    if (k && k.startsWith(prefix)) {
+                        localStorage.removeItem(k);
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function resetActiveSubtitleState() {
+            const video = document.getElementById('mainVideoPlayer');
+            if (video) {
+                Array.from(video.querySelectorAll('track')).forEach(t => t.remove());
+                Array.from(video.textTracks || []).forEach(t => { t.mode = 'hidden'; });
+            }
+            if (currentSubtitleUrl && currentSubtitleUrl.startsWith('blob:')) {
+                URL.revokeObjectURL(currentSubtitleUrl);
+            }
+            currentSubtitleUrl = null;
+            activeTrackDomId = null;
+
+            document.querySelectorAll('.inplayer-track-item').forEach(el => el.classList.remove('active'));
+            const offItem = document.getElementById('inplayer-track-off');
+            if (offItem) offItem.classList.add('active');
+
+            const headerBadge = document.getElementById('headerSubBadge');
+            if (headerBadge) {
+                headerBadge.textContent = 'OFF';
+                headerBadge.classList.remove('active');
+            }
+            const headerBtn = document.getElementById('headerSubBtn');
+            if (headerBtn) headerBtn.classList.remove('active');
+
+            const inplayerBadge = document.getElementById('inplayerSubBadge');
+            if (inplayerBadge) {
+                inplayerBadge.textContent = 'OFF';
+                inplayerBadge.classList.remove('active');
+            }
+            const inplayerBtn = document.getElementById('inplayerSubBtn');
+            if (inplayerBtn) inplayerBtn.classList.remove('active');
+
+            const statusEl = document.getElementById('localSubtitleStatus');
+            if (statusEl) {
+                statusEl.className = 'nf-upload-status';
+                statusEl.textContent = '';
+                statusEl.style.display = 'none';
+            }
+            const urlInput = document.getElementById('inplayerSubtitleUrlInput');
+            if (urlInput) urlInput.value = '';
+        }
+
+        function restoreSavedSubtitleForCurrentMovie() {
+            if (!currentInfoHash || activeFileIndex === null || activeFileIndex === undefined) return false;
+            const video = document.getElementById('mainVideoPlayer');
+            if (!video) return false;
+
+            const saved = loadMovieSubtitle(currentInfoHash, activeFileIndex);
+            if (!saved) return false;
+            if (saved.infoHash && saved.infoHash !== currentInfoHash) return false;
+            if (saved.fileIndex !== undefined && saved.fileIndex !== activeFileIndex) return false;
+
+            if (saved.type === 'torrent') {
+                const fileSubs = window._torrentSubtitleFiles || [];
+                const match = fileSubs.find(f => f.index === saved.subFileIndex);
+                if (!match) return false;
+                const url = `/api/stream/${currentInfoHash}/subtitle/${saved.subFileIndex}`;
+                currentSubtitleUrl = url;
+                const shortName = (saved.name || match.name || 'SUB').replace(/\.[^.]+$/, '').slice(0, 4);
+                markTrackActive(`inplayer-sub-track-${saved.subFileIndex}`, shortName);
+                addSubtitleTrack(url);
+                return true;
+            }
+
+            if (saved.type === 'embedded') {
+                const probedKey = `${currentInfoHash}_${activeFileIndex}`;
+                if (window._embeddedTracksProbedFor !== probedKey) return false;
+                const tracks = window._embeddedSubtitleTracks || [];
+                const match = tracks.find(t => t.trackIndex === saved.trackIndex);
+                if (!match) return false;
+                const url = `/api/stream/${currentInfoHash}/embedded-sub/${activeFileIndex}/${saved.trackIndex}`;
+                currentSubtitleUrl = url;
+                markTrackActive(`inplayer-sub-emb-${saved.trackIndex}`, saved.label || match.lang || 'EMB');
+                addSubtitleTrack(url);
+                return true;
+            }
+
+            if (saved.type === 'url' && saved.url) {
+                currentSubtitleUrl = saved.url;
+                const urlInput = document.getElementById('inplayerSubtitleUrlInput');
+                if (urlInput) urlInput.value = saved.url;
+                markTrackActive(null, 'URL');
+                addSubtitleTrack(saved.url);
+                return true;
+            }
+
+            if (saved.type === 'local' && saved.vttText) {
+                if (currentSubtitleUrl && currentSubtitleUrl.startsWith('blob:')) {
+                    URL.revokeObjectURL(currentSubtitleUrl);
+                }
+                const blob = new Blob([saved.vttText], { type: 'text/vtt' });
+                const blobUrl = URL.createObjectURL(blob);
+                currentSubtitleUrl = blobUrl;
+                const statusEl = document.getElementById('localSubtitleStatus');
+                if (statusEl) {
+                    statusEl.textContent = `✅ ${saved.fileName || 'Saved subtitle'}`;
+                    statusEl.className = 'nf-upload-status ok';
+                    statusEl.style.display = 'block';
+                }
+                markTrackActive(null, 'FILE');
+                addSubtitleTrack(blobUrl);
+                return true;
+            }
+
+            return false;
+        }
+
         function toggleInplayerSubModal(event) {
             if (event) event.stopPropagation();
             const modal = document.getElementById('inplayerSubModal');
@@ -433,40 +598,59 @@
         }
 
         function selectTorrentSubtitle(fileIndex, name) {
+            if (currentSubtitleUrl && currentSubtitleUrl.startsWith('blob:')) {
+                URL.revokeObjectURL(currentSubtitleUrl);
+            }
             const url = `/api/stream/${currentInfoHash}/subtitle/${fileIndex}`;
             currentSubtitleUrl = url;
             const shortName = name.replace(/\.[^.]+$/, '').slice(0, 4);
             markTrackActive(`inplayer-sub-track-${fileIndex}`, shortName);
             addSubtitleTrack(url);
+            saveMovieSubtitle({ type: 'torrent', subFileIndex: fileIndex, name });
             showToast(`Subtitle: ${name}`, 'success');
         }
 
         function selectEmbeddedSubtitle(trackIndex, label) {
+            if (currentSubtitleUrl && currentSubtitleUrl.startsWith('blob:')) {
+                URL.revokeObjectURL(currentSubtitleUrl);
+            }
             const url = `/api/stream/${currentInfoHash}/embedded-sub/${activeFileIndex}/${trackIndex}`;
             currentSubtitleUrl = url;
             markTrackActive(`inplayer-sub-emb-${trackIndex}`, label);
             addSubtitleTrack(url);
+            saveMovieSubtitle({ type: 'embedded', trackIndex, label });
             showToast(`Subtitle: ${label}`, 'success');
         }
 
         async function probeEmbeddedSubtitles(fileIndex) {
+            const targetInfoHash = currentInfoHash;
+            const targetFileIndex = fileIndex;
             window._embeddedSubtitleTracks = [];
+            window._embeddedTracksProbedFor = null;
+
             const listEl = document.getElementById('inplayerTrackList');
             if (listEl) {
                 listEl.innerHTML = `<div class="nf-sub-loading"><div class="nf-mini-spinner"></div>Detecting subtitle tracks…</div>`;
             }
 
             try {
-                const res = await fetch(`/api/stream/${currentInfoHash}/probe-subs/${fileIndex}`);
+                const res = await fetch(`/api/stream/${targetInfoHash}/probe-subs/${targetFileIndex}`);
                 if (!res.ok) throw new Error('Probe failed');
                 const data = await res.json();
+                if (currentInfoHash !== targetInfoHash || activeFileIndex !== targetFileIndex) return;
                 window._embeddedSubtitleTracks = data.tracks || [];
             } catch (e) {
+                if (currentInfoHash !== targetInfoHash || activeFileIndex !== targetFileIndex) return;
                 console.warn('[PROBE-SUBS]', e.message);
                 window._embeddedSubtitleTracks = [];
             }
 
+            window._embeddedTracksProbedFor = `${targetInfoHash}_${targetFileIndex}`;
             renderSubtitlePanel(window._torrentSubtitleFiles || [], window._embeddedSubtitleTracks);
+
+            if (!currentSubtitleUrl) {
+                restoreSavedSubtitleForCurrentMovie();
+            }
 
             if (window._embeddedSubtitleTracks.length > 0) {
                 showToast(`Found ${window._embeddedSubtitleTracks.length} subtitle track(s) in video.`, 'info');
@@ -498,42 +682,8 @@
         }
 
         function disableSubtitles() {
-            const video = document.getElementById('mainVideoPlayer');
-            if (video) {
-                Array.from(video.querySelectorAll('track')).forEach(t => t.remove());
-                Array.from(video.textTracks || []).forEach(t => { t.mode = 'hidden'; });
-            }
-            if (currentSubtitleUrl && currentSubtitleUrl.startsWith('blob:')) {
-                URL.revokeObjectURL(currentSubtitleUrl);
-            }
-            currentSubtitleUrl = null;
-            activeTrackDomId = null;
-
-            document.querySelectorAll('.inplayer-track-item').forEach(el => el.classList.remove('active'));
-            const offItem = document.getElementById('inplayer-track-off');
-            if (offItem) offItem.classList.add('active');
-
-            const headerBadge = document.getElementById('headerSubBadge');
-            if (headerBadge) {
-                headerBadge.textContent = 'OFF';
-                headerBadge.classList.remove('active');
-            }
-            const headerBtn = document.getElementById('headerSubBtn');
-            if (headerBtn) headerBtn.classList.remove('active');
-
-            const inplayerBadge = document.getElementById('inplayerSubBadge');
-            if (inplayerBadge) {
-                inplayerBadge.textContent = 'OFF';
-                inplayerBadge.classList.remove('active');
-            }
-            const inplayerBtn = document.getElementById('inplayerSubBtn');
-            if (inplayerBtn) inplayerBtn.classList.remove('active');
-
-            const statusEl = document.getElementById('localSubtitleStatus');
-            if (statusEl) { statusEl.className = 'nf-upload-status'; statusEl.textContent = ''; statusEl.style.display = 'none'; }
-            const urlInput = document.getElementById('inplayerSubtitleUrlInput');
-            if (urlInput) urlInput.value = '';
-
+            resetActiveSubtitleState();
+            clearMovieSubtitle();
             showToast('Subtitles turned off.', 'info');
         }
 
@@ -574,6 +724,7 @@
 
                 markTrackActive(null, 'FILE');
                 addSubtitleTrack(blobUrl);
+                saveMovieSubtitle({ type: 'local', fileName: file.name, vttText: text });
 
                 if (statusEl) {
                     statusEl.textContent = `✅ ${file.name}`;
@@ -599,6 +750,7 @@
             currentSubtitleUrl = url;
             markTrackActive(null, 'URL');
             addSubtitleTrack(url);
+            saveMovieSubtitle({ type: 'url', url });
             showToast('External subtitle URL applied.', 'success');
         }
 

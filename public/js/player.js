@@ -55,6 +55,11 @@ let currentSubtitleUrl = null;
 
         function playFile(fileIndex, type) {
             activeFileIndex = fileIndex;
+            if (typeof resetActiveSubtitleState === 'function') {
+                resetActiveSubtitleState();
+            }
+            window._embeddedSubtitleTracks = [];
+            window._embeddedTracksProbedFor = null;
             
             // Update active state class in UI
             document.querySelectorAll('.file-row').forEach(row => row.classList.remove('active'));
@@ -347,9 +352,11 @@ let currentSubtitleUrl = null;
             // Re-render subtitle panel if tracks exist
             renderSubtitlePanel(window._torrentSubtitleFiles || [], window._embeddedSubtitleTracks || []);
 
-            // Re-apply active subtitle if one was set
+            // Restore saved subtitle for this specific movie (or re-apply active one)
             if (currentSubtitleUrl) {
                 addSubtitleTrack(currentSubtitleUrl);
+            } else if (typeof restoreSavedSubtitleForCurrentMovie === 'function') {
+                restoreSavedSubtitleForCurrentMovie();
             }
         }
 
@@ -359,14 +366,19 @@ let currentSubtitleUrl = null;
                 else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
             }
             if (inplayerControlsTimer) clearTimeout(inplayerControlsTimer);
+            if (typeof resetActiveSubtitleState === 'function') {
+                resetActiveSubtitleState();
+            } else {
+                if (currentSubtitleUrl && currentSubtitleUrl.startsWith('blob:')) {
+                    URL.revokeObjectURL(currentSubtitleUrl);
+                }
+                currentSubtitleUrl = null;
+            }
+            window._embeddedSubtitleTracks = [];
+            window._embeddedTracksProbedFor = null;
             document.getElementById('playerCard').style.display = 'none';
             document.getElementById('playerContainer').innerHTML = '';
             activeFileIndex = null;
-            // Revoke any blob subtitle URLs to free memory
-            if (currentSubtitleUrl && currentSubtitleUrl.startsWith('blob:')) {
-                URL.revokeObjectURL(currentSubtitleUrl);
-            }
-            currentSubtitleUrl = null;
             document.querySelectorAll('.file-row').forEach(row => row.classList.remove('active'));
             // Hide floating jump button
             document.getElementById('floatingPlayerJumpBtn').style.display = 'none';
